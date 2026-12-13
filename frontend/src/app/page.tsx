@@ -648,250 +648,253 @@ export default function Home() {
         </div>
       )}
 
-      {/* Enterprise Editorial Header */}
-      <header 
-        className="border-b backdrop-blur sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between transition-colors shadow-xs"
-        style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
-      >
-        <div className="flex items-center gap-4">
-          <div 
-            className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105"
-            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-          >
-            <Bot className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-editorial text-xl font-medium tracking-tight" style={{ color: 'var(--ink)' }}>
-                RicoZ SOP Interactive Tutor
-              </h1>
-              <span 
-                className="text-[11px] px-2 py-0.5 rounded-full font-mono-code border"
-                style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
-              >
-                CATALOG #86
-              </span>
-              <span 
-                className="text-[11px] px-2 py-0.5 rounded-full font-mono-code border"
-                style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-              >
-                v2.0 PRODUCTION
-              </span>
-            </div>
-            <p className="text-xs hidden sm:block mt-0.5" style={{ color: 'var(--ink-2)' }}>
-              Operational Procedure Execution, Multi-Source RAG &amp; Conflict Governance Engine
-            </p>
-          </div>
-        </div>
+      
+{/* COMPACT ENTERPRISE HEADER */}
+<header
+  className="sticky top-0 z-40 w-full border-b backdrop-blur-xl"
+  style={{
+    background: 'var(--canvas)',
+    borderColor: 'var(--line)'
+  }}
+>
+  <div className="px-4 lg:px-6 min-h-[76px] flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-5 py-3">
 
-        {/* View Switchers (Editorial Pill Segmented Control) */}
-        <div 
-          className="flex items-center border rounded-full p-1"
-          style={{ background: 'var(--pill)', borderColor: 'var(--line)' }}
+    {/* BRAND */}
+    <div className="flex items-center justify-between xl:justify-start gap-3 shrink-0 xl:min-w-[235px]">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          className="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center shadow-sm"
+          style={{
+            background: 'var(--accent)',
+            color: 'var(--on-accent)'
+          }}
         >
-          <button
-            onClick={() => setActiveTab('tutor')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'tutor' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'tutor' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'tutor' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'tutor' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5" style={{ color: activeTab === 'tutor' ? 'var(--accent)' : 'inherit' }} />
-            <span>Tutor Chat</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('stepper')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'stepper' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'stepper' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'stepper' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'stepper' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Layers className="h-3.5 w-3.5" style={{ color: activeTab === 'stepper' ? 'var(--accent)' : 'inherit' }} />
-            <span>SOP Stepper</span>
-            <span 
-              className="text-[10px] px-1.5 py-0.2 rounded-full font-mono-code"
-              style={{ background: 'var(--pill)', color: 'var(--ink)' }}
-            >
-              {completedCount}/{activeSteps.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('knowledge')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'knowledge' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'knowledge' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'knowledge' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'knowledge' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <BookOpen className="h-3.5 w-3.5" style={{ color: activeTab === 'knowledge' ? 'var(--accent)' : 'inherit' }} />
-            <span>Knowledge Base</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('compliance')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'compliance' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'compliance' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'compliance' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'compliance' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTab === 'compliance' ? 'var(--accent)' : 'inherit' }} />
-            <span>Compliance Monitor</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('admin')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'admin' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'admin' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'admin' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'admin' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Lock className="h-3.5 w-3.5" style={{ color: activeTab === 'admin' ? 'var(--accent)' : 'inherit' }} />
-            <span>Admin Console</span>
-            <span className="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full border" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}>
-              RBAC
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('pitch')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer"
-            style={{
-              background: activeTab === 'pitch' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'pitch' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'pitch' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'pitch' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Presentation className="h-3.5 w-3.5" style={{ color: activeTab === 'pitch' ? 'var(--accent)' : 'inherit' }} />
-            <span>Investor Deck</span>
-            <span className="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full border" style={{ background: 'var(--accent-tint)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
-              SEED
-            </span>
-          </button>
+          <Bot className="h-5 w-5" />
         </div>
 
-        {/* Theme Toggle & Status Indicators */}
-        <div className="flex items-center gap-3">
-          {/* Dual Board Mode Toggle (Standard App vs. Responsive Board Deck) */}
-          <div className="flex items-center border rounded-full p-0.5" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)' }}>
-            <button
-              onClick={() => setViewMode('standard')}
-              className="px-3 py-1 rounded-full text-xs font-medium transition-all"
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h1
+              className="text-base font-bold tracking-tight"
+              style={{ color: 'var(--ink)' }}
+            >
+              RicoZ SOP
+            </h1>
+
+            <span
+              className="text-[9px] px-1.5 py-0.5 rounded-md font-mono-code"
               style={{
-                background: viewMode === 'standard' ? 'var(--card)' : 'transparent',
-                color: viewMode === 'standard' ? 'var(--ink)' : 'var(--ink-2)',
-                boxShadow: viewMode === 'standard' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
+                background: 'var(--accent-tint)',
+                color: 'var(--accent)'
               }}
             >
-              Standard
-            </button>
-            <button
-              onClick={() => setViewMode('boards')}
-              className="px-3 py-1 rounded-full text-xs font-medium transition-all"
-              style={{
-                background: viewMode === 'boards' ? 'var(--accent)' : 'transparent',
-                color: viewMode === 'boards' ? 'var(--on-accent)' : 'var(--ink-2)',
-                boxShadow: viewMode === 'boards' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none'
-              }}
-            >
-              Board View
-            </button>
+              v2.0
+            </span>
           </div>
 
-          {/* User Auth Status / Sign In Pill */}
-          {currentUser ? (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full border shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}>
-              <div className="h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold font-mono-code" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
-                {currentUser.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-[11px] font-medium leading-none" style={{ color: 'var(--ink)' }}>{currentUser.name}</span>
-                <span className="text-[9px] font-mono-code leading-none mt-0.5" style={{ color: 'var(--ink-2)' }}>{currentUser.role}</span>
-              </div>
-              <button
-                onClick={handleSignOut}
-                title="Sign out"
-                className="p-1 rounded-full hover:opacity-75 transition-opacity"
-                style={{ color: 'var(--ink-3)' }}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => { setShowAuthModal(true); setAuthMode('signin'); }}
-              className="px-3.5 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 shadow-xs transition-transform hover:scale-102 cursor-pointer"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            >
-              <LogIn className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-              <span>Sign In / Sign Up</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setShowSettingsModal(true)}
-            aria-label="AI Engine & API Settings"
-            className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer hover:border-cyan-400"
-            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            title="Configure Real AI Provider & API Keys"
+          <p
+            className="text-[10px] mt-0.5 whitespace-nowrap"
+            style={{ color: 'var(--ink-3)' }}
           >
-            <Sliders className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-            <span className="hidden sm:inline font-mono-code text-[11px]">Settings</span>
-            {settingsForm.hasCustomKey && (
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok)' }} />
-            )}
-          </button>
-
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-2 transition-all shadow-xs hover:border-zinc-400"
-            style={{
-              background: 'var(--card)',
-              borderColor: 'var(--line-strong)',
-              color: 'var(--ink)'
-            }}
-            title={`Switch to ${theme === 'dark' ? 'Warm Paper & Ink (Light)' : 'Obsidian Studio (Dark)'} Theme`}
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span className="hidden md:inline font-mono-code text-[11px]">Light (Paper)</span>
-              </>
-            ) : (
-              <>
-                <Moon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span className="hidden md:inline font-mono-code text-[11px]">Dark (Obsidian)</span>
-              </>
-            )}
-          </button>
-
-          <div className="hidden xl:flex items-center gap-3 text-xs">
-            <div 
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border shadow-xs"
-              style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
-            >
-              <span className="h-2 w-2 rounded-full inline-block animate-pulse" style={{ background: 'var(--ok)' }} />
-              <span className="font-mono-code text-[11px]">RAG Indexed: 9 Docs</span>
-            </div>
-            <div className="flex items-center gap-1.5" style={{ color: 'var(--ink-3)' }}>
-              <Database className="h-3.5 w-3.5" />
-              <span className="text-[11px]">Notion · Drive · Confluence</span>
-            </div>
-          </div>
+            Operational Intelligence
+          </p>
         </div>
-      </header>
+      </div>
+
+      <span
+        className="hidden sm:inline-flex xl:hidden text-[10px] px-2 py-1 rounded-md border font-mono-code"
+        style={{
+          background: 'var(--pill)',
+          borderColor: 'var(--line)',
+          color: 'var(--ink-2)'
+        }}
+      >
+        CATALOG #86
+      </span>
+    </div>
+
+    {/* NAVIGATION */}
+    <nav className="flex-1 min-w-0 overflow-x-auto">
+      <div className="flex items-center gap-1 min-w-max">
+        {[
+          { id: 'tutor', label: 'Tutor Chat', icon: Sparkles },
+          { id: 'stepper', label: 'SOP Stepper', icon: Layers },
+          { id: 'knowledge', label: 'Knowledge Base', icon: BookOpen },
+          { id: 'compliance', label: 'Compliance', icon: ShieldCheck },
+          { id: 'admin', label: 'Admin Console', icon: Lock },
+          { id: 'pitch', label: 'Investor Deck', icon: Presentation }
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as typeof activeTab)}
+              aria-current={active ? 'page' : undefined}
+              className="shrink-0 flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all duration-200 whitespace-nowrap"
+              style={{
+                background: active
+                  ? 'var(--accent-tint)'
+                  : 'transparent',
+                color: active
+                  ? 'var(--accent)'
+                  : 'var(--ink-2)',
+                border: active
+                  ? '1px solid var(--cyan-border)'
+                  : '1px solid transparent'
+              }}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              {item.label}
+
+              {item.id === 'stepper' && (
+                <span className="text-[9px] opacity-70">
+                  {completedCount}/{activeSteps.length}
+                </span>
+              )}
+
+              {item.id === 'admin' && (
+                <span className="text-[9px] opacity-60">RBAC</span>
+              )}
+
+              {item.id === 'pitch' && (
+                <span className="text-[9px] opacity-60">SEED</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+
+    {/* HEADER ACTIONS */}
+    <div className="flex items-center justify-between xl:justify-end gap-2 shrink-0">
+
+      {/* STANDARD / BOARD VIEW */}
+      <div
+        className="flex items-center rounded-lg border p-1"
+        style={{
+          background: 'var(--pill)',
+          borderColor: 'var(--line)'
+        }}
+      >
+        <button
+          onClick={() => setViewMode('standard')}
+          className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all"
+          style={{
+            background: viewMode === 'standard'
+              ? 'var(--card)'
+              : 'transparent',
+            color: 'var(--ink)',
+            boxShadow: viewMode === 'standard'
+              ? '0 1px 3px rgba(0,0,0,0.08)'
+              : 'none'
+          }}
+        >
+          Standard
+        </button>
+
+        <button
+          onClick={() => setViewMode('boards')}
+          className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-all"
+          style={{
+            background: viewMode === 'boards'
+              ? 'var(--accent)'
+              : 'transparent',
+            color: viewMode === 'boards'
+              ? 'var(--on-accent)'
+              : 'var(--ink-2)'
+          }}
+        >
+          Board View
+        </button>
+      </div>
+
+      {/* AUTHENTICATION */}
+      {currentUser ? (
+        <div
+          className="flex items-center gap-2 px-2.5 py-2 rounded-lg border"
+          style={{
+            background: 'var(--card)',
+            borderColor: 'var(--line)'
+          }}
+        >
+          <div
+            className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold"
+            style={{
+              background: 'var(--accent)',
+              color: 'var(--on-accent)'
+            }}
+          >
+            {currentUser.name.charAt(0).toUpperCase()}
+          </div>
+
+          <span className="text-xs font-medium hidden 2xl:block">
+            {currentUser.name}
+          </span>
+
+          <button
+            onClick={handleSignOut}
+            title="Sign out"
+            aria-label="Sign out"
+            className="p-1"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={() => {
+            setShowAuthModal(true);
+            setAuthMode('signin');
+          }}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold border transition-colors hover:border-[var(--accent)]"
+          style={{
+            background: 'var(--card)',
+            borderColor: 'var(--line-strong)',
+            color: 'var(--ink)'
+          }}
+        >
+          <LogIn className="h-3.5 w-3.5" />
+          Sign In
+        </button>
+      )}
+
+      {/* SETTINGS */}
+      <button
+        onClick={() => setShowSettingsModal(true)}
+        aria-label="AI Engine Settings"
+        title="Settings"
+        className="p-2.5 rounded-lg border transition-all hover:border-[var(--accent)]"
+        style={{
+          background: 'var(--card)',
+          borderColor: 'var(--line)',
+          color: 'var(--ink)'
+        }}
+      >
+        <Sliders className="h-4 w-4" />
+      </button>
+
+      {/* THEME */}
+      <button
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+        title="Toggle theme"
+        className="p-2.5 rounded-lg border transition-all hover:border-[var(--accent)]"
+        style={{
+          background: 'var(--card)',
+          borderColor: 'var(--line)',
+          color: 'var(--ink)'
+        }}
+      >
+        {theme === 'dark'
+          ? <Sun className="h-4 w-4" />
+          : <Moon className="h-4 w-4" />
+        }
+      </button>
+    </div>
+  </div>
+</header>
 
       {/* Sub-header Context Bar */}
       <div 
