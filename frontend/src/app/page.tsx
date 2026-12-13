@@ -649,6 +649,7 @@ export default function Home() {
       )}
 
       
+
 {/* COMPACT ENTERPRISE HEADER */}
 <header
   className="sticky top-0 z-40 w-full border-b backdrop-blur-xl"
@@ -895,6 +896,7 @@ export default function Home() {
     </div>
   </div>
 </header>
+
 
       {/* Sub-header Context Bar */}
       <div 
