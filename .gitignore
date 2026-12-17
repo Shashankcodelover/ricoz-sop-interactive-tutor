@@ -9,3 +9,4 @@ dist
 !frontend/package.json
 !frontend/tsconfig.json
 !backend/package.json
+.agent/
