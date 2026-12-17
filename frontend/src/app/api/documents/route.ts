@@ -1,3 +1,4 @@
+﻿export const dynamic = 'force-static';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { dataStore } from '@/lib/dataStore';
@@ -87,3 +88,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
+

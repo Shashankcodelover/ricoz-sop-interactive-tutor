@@ -1,3 +1,4 @@
+﻿export const dynamic = 'force-static';
 import { NextResponse } from 'next/server';
 import { 
   TutorQuerySchema, 
@@ -345,3 +346,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: errorMsg, code: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
   }
 }
+
