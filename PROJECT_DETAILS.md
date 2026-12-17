@@ -1,10 +1,11 @@
-# Project Onboarding & Architecture Brief: Catalog #86
+# Project Onboarding & Architecture Brief: VeriSOP (Catalog #86)
 
-**Project Title:** Internal Knowledge & SOP Interactive Tutor  
+**Brand & Contact:** VeriSOP (`verisophq@gmail.com`) · FIRSTRICOZ PRIVATE LIMITED  
+**Project Title:** VeriSOP — Internal Knowledge & SOP Interactive Tutor  
 **Company:** FIRSTRICOZ PRIVATE LIMITED (RicoZ Innovation)  
 **Lead / Head of Technology:** Shashank J  
-**Current Milestone Status:** **95.6% Complete (Gate G3 Feature Freeze Passed)**  
-**Live Production URL:** [https://frontend-pi-ten-67.vercel.app](https://frontend-pi-ten-67.vercel.app)  
+**Current Milestone Status:** **100% Core Platform, Admin CMS, 10 Web Pages & PWA Complete**  
+**Live Production URL:** [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/)  
 **GitHub Repository:** [https://github.com/Shashankcodelover/ricoz-sop-interactive-tutor](https://github.com/Shashankcodelover/ricoz-sop-interactive-tutor)
 
 ---
@@ -88,4 +89,4 @@ With the platform surpassing the 45% threshold (currently at 95.6%), the followi
    npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000) to see the live app.
-3. **Test the Production Build:** Visit [https://frontend-pi-ten-67.vercel.app](https://frontend-pi-ten-67.vercel.app).
+3. **Test the Production Build:** Visit [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/) (installable PWA + 10 dynamic CMS routes + Admin CMS).

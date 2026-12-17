@@ -1,6 +1,8 @@
 # Internal Knowledge & SOP Interactive Tutor
 
-> **Project Catalog ID:** 86. Internal Knowledge & SOP Interactive Tutor  
+# VeriSOP (FIRSTRICOZ PRIVATE LIMITED) — SOP Interactive Tutor
+> **Project Catalog ID:** 86 · Brand: **VeriSOP** (`verisophq@gmail.com`)  
+> **Live Production Platform:** [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/) (Installable PWA + 10 CMS Pages + Admin CMS)  
 > **Organization:** FIRSTRICOZ PRIVATE LIMITED (RicoZ Innovation)  
 > **Role:** Full Stack Development Internship  
 > **Tech Stack:** Next.js (App Router), Node.js, Express.js, MongoDB, Retrieval-Augmented Generation (RAG)

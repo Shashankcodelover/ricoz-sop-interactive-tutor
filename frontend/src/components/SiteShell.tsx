@@ -36,8 +36,11 @@ export function SiteShell({ children }: SiteShellProps) {
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   useEffect(() => {
-    const saved = localStorage.getItem('ricoz_theme') as 'dark' | 'light' | null;
-    if (saved) setTheme(saved);
+    const frame = window.requestAnimationFrame(() => {
+      const saved = localStorage.getItem('ricoz_theme') as 'dark' | 'light' | null;
+      if (saved) setTheme(saved);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const toggleTheme = () => {

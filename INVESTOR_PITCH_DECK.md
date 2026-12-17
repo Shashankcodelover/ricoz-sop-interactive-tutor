@@ -1,15 +1,16 @@
-# Executive Pitch Deck: RicoZ SOP Interactive Tutor
+# Executive Pitch Deck: VeriSOP (RicoZ SOP Interactive Tutor)
 ## Catalog #86 — Enterprise Operational AI & Interactive SOP Execution Engine
 **Confidential | Investor & Co-Founder Presentation**  
+**Brand & Contact:** VeriSOP (`verisophq@gmail.com`) · FIRSTRICOZ PRIVATE LIMITED  
 **Founder & Head of Technology:** Shashank J (`shashank.j8426@gmail.com`)  
-**Live Production Platform:** [https://frontend-pi-ten-67.vercel.app](https://frontend-pi-ten-67.vercel.app)  
+**Live Production Platform:** [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/)  
 **Code Repository:** [https://github.com/Shashankcodelover/ricoz-sop-interactive-tutor](https://github.com/Shashankcodelover/ricoz-sop-interactive-tutor)  
 **Current Milestone:** 100% Core Platform & Admin Panel Completed | Gate G3 & G4 Passed
 
 ---
 
 ## Slide 1: Executive Summary & The Vision
-* **Product:** RicoZ SOP Interactive Tutor
+* **Product:** VeriSOP (RicoZ SOP Interactive Tutor) — Installable PWA & 10-Page Dynamic Enterprise Portal
 * **Vision:** The unified "Operating System for Enterprise SOPs" that turns chaotic, contradictory, and fragmented company policies into deterministic, step-by-step interactive executions with zero hallucination.
 * **Traction / Readiness:** 100% production-ready web platform, real cryptographic authentication, live custom SOP ingestion, 384-dimensional dense vector embeddings, interactive stepper execution with blocker tracking, and a full executive RBAC admin panel.
 
@@ -55,7 +56,7 @@
 ---
 
 ## Slide 6: Competitive Advantage & Moat
-| Feature / Capability | RicoZ SOP Tutor | Traditional Chatbots (e.g., Custom GPTs) | Enterprise Search (Glean, Coveo) |
+| Feature / Capability | VeriSOP (RicoZ SOP) | Traditional Chatbots (e.g., Custom GPTs) | Enterprise Search (Glean, Coveo) |
 | :--- | :--- | :--- | :--- |
 | **Step-by-Step Interactive Stepper** | **Native Checklist + Prerequisite Enforcement** | Passive Wall of Text | Search Links Only |
 | **Policy Contradiction Detection** | **Built-in Version Conflict Engine** | No (Hallucinates older docs) | No |
@@ -76,7 +77,7 @@
 ---
 
 ## Slide 8: Live Traction & Product Demonstration
-* **Production Deployment:** Live at [https://frontend-pi-ten-67.vercel.app](https://frontend-pi-ten-67.vercel.app).
+* **Production Deployment:** Live 24/7 on Cloudflare Pages at [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/) with installable PWA, 10 dynamic CMS routes (`/about`, `/services`, `/blog`, `/careers`, `/contact`, `/clients`, `/testimonials`, `/faqs`, `/privacy`, `/terms`), and Admin CMS governance.
 * **Key Tested Milestones:**
   1. *Authentication & User Management:* Sign Up, Sign In, RBAC roles (`employee`, `department_lead`, `org_admin`).
   2. *Live Custom SOP Ingestion:* Dynamic upload of departmental procedures into the vector index with zero server restarts.
@@ -112,5 +113,5 @@ We are expanding the founding core team with high-conviction co-founders:
   * 20% Security Compliance (SOC2 / HIPAA / ISO 27001) & Operations
 * **Contact:**
   * **Shashank J** — Founder & Head of Technology
-  * Email: `shashank.j8426@gmail.com` | Phone: `+91 9449478126`
-  * Platform: [https://frontend-pi-ten-67.vercel.app](https://frontend-pi-ten-67.vercel.app)
+  * Email: `verisophq@gmail.com` / `shashank.j8426@gmail.com` | Phone: `+91 9449478126`
+  * Platform: [https://ricoz-sop-tutor.pages.dev/](https://ricoz-sop-tutor.pages.dev/)

@@ -21,12 +21,14 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const standalone =
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone) {
-      setIsInstalled(true);
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const standalone =
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (standalone) {
+        setIsInstalled(true);
+      }
+    });
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {
@@ -48,6 +50,7 @@ export function PwaInstallButton({ compact = false }: { compact?: boolean }) {
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
       window.removeEventListener('appinstalled', handleInstalled);
     };

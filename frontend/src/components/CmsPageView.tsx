@@ -478,14 +478,17 @@ function ContactSection({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const plan = params.get('plan');
-    if (plan) {
-      setForm(prev => ({
-        ...prev,
-        subject: prev.subject || `B2B Onboarding: ${plan}`
-      }));
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      const plan = params.get('plan');
+      if (plan) {
+        setForm(prev => ({
+          ...prev,
+          subject: prev.subject || `B2B Onboarding: ${plan}`
+        }));
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

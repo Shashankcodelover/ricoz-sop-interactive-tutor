@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { 
   Bot, 
   Send, 
@@ -56,6 +57,18 @@ import {
   PlusCircle,
   CheckSquare
 } from 'lucide-react';
+import { useCmsState } from '@/lib/cmsClient';
+import { PUBLIC_NAV_LINKS } from '@/components/SiteShell';
+import { PwaInstallButton } from '@/components/PwaInstallButton';
+import { CustomerVideoShowcase } from '@/components/CustomerVideoShowcase';
+import { AdminCmsPanel } from '@/components/AdminCmsPanel';
+import {
+  STATIC_TOKEN,
+  staticAuthSignin,
+  staticAuthSignup,
+  getSavedStaticSession,
+  clearStaticSession
+} from '@/lib/staticAuthFallback';
 
 interface Step {
   stepNumber: number;
@@ -120,14 +133,18 @@ const PRESET_QUERIES = [
 ];
 
 export default function Home() {
+  const { cms } = useCmsState();
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [viewMode, setViewMode] = useState<'standard' | 'boards'>('standard');
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('ricoz_theme') as 'dark' | 'light' | null;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const savedTheme = localStorage.getItem('ricoz_theme') as 'dark' | 'light' | null;
+      if (savedTheme) {
+        setTheme(savedTheme);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const toggleTheme = () => {
@@ -142,17 +159,31 @@ export default function Home() {
   const [authToken, setAuthToken] = useState<string>('');
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '', department: 'Engineering', role: 'employee' as const });
+  const [authForm, setAuthForm] = useState<{
+    name: string;
+    email: string;
+    password: string;
+    department: string;
+    role: 'employee' | 'department_lead' | 'org_admin';
+  }>({ name: '', email: '', password: '', department: 'Engineering', role: 'employee' });
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
 
   // New Document Upload State (Allow user to enter their own live operational data)
   const [showDocModal, setShowDocModal] = useState<boolean>(false);
-  const [docForm, setDocForm] = useState({
+  const [docForm, setDocForm] = useState<{
+    title: string;
+    category: string;
+    department: string;
+    sourcePlatform: 'custom_upload' | 'notion' | 'google_drive' | 'confluence';
+    sourceUrl: string;
+    version: string;
+    content: string;
+  }>({
     title: '',
     category: 'Engineering',
     department: 'Technology',
-    sourcePlatform: 'custom_upload' as const,
+    sourcePlatform: 'custom_upload',
     sourceUrl: 'https://internal.ricoz.in/docs/custom-sop',
     version: '1.0',
     content: ''
@@ -182,10 +213,23 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'tutor' | 'stepper' | 'knowledge' | 'compliance' | 'admin' | 'pitch'>('tutor');
 
   // Enterprise Admin Panel State
-  const [adminStats, setAdminStats] = useState<any>(null);
-  const [adminUsers, setAdminUsers] = useState<any[]>([]);
-  const [adminConnectors, setAdminConnectors] = useState<any[]>([]);
-  const [adminAuditLogs, setAdminAuditLogs] = useState<any[]>([]);
+  const [adminStats, setAdminStats] = useState<{
+    totalDocuments?: number;
+    activeDocuments?: number;
+    connectedSourcesCount?: number;
+    totalUsers?: number;
+    totalAdmins?: number;
+    totalChunksIndexed?: number;
+  } | null>(null);
+  const [adminUsers, setAdminUsers] = useState<
+    Array<{ id: string; name: string; email: string; role: string; department: string }>
+  >([]);
+  const [adminConnectors, setAdminConnectors] = useState<
+    Array<{ platform: string; name: string; connected: boolean; docCount: number; lastSync: string; syncStatus: string }>
+  >([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<
+    Array<{ id: string; action: string; details: string; userName: string; timestamp: string; severity?: string }>
+  >([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
   const [adminFilter, setAdminFilter] = useState<'all' | 'users' | 'documents' | 'connectors' | 'audit'>('all');
   const [adminActionMsg, setAdminActionMsg] = useState<string | null>(null);
@@ -213,12 +257,14 @@ export default function Home() {
   };
 
   useEffect(() => {
-    if (activeTab === 'admin') {
-      fetchAdminData();
-    }
+    if (activeTab !== 'admin' || !authToken) return;
+    const frame = window.requestAnimationFrame(() => {
+      void fetchAdminData();
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [activeTab, authToken]);
 
-  const handleAdminAction = async (payload: any) => {
+  const handleAdminAction = async (payload: Record<string, unknown>) => {
     if (!authToken) return;
     setAdminActionMsg(null);
     try {
@@ -316,8 +362,21 @@ export default function Home() {
   // Verify session on mount
   useEffect(() => {
     const savedToken = localStorage.getItem('ricoz_auth_token');
-    if (savedToken) {
-      setAuthToken(savedToken);
+    let frame = 0;
+    if (savedToken === STATIC_TOKEN) {
+      frame = window.requestAnimationFrame(() => {
+        const staticUser = getSavedStaticSession();
+        if (staticUser) {
+          setAuthToken(STATIC_TOKEN);
+          setCurrentUser(staticUser);
+        } else {
+          localStorage.removeItem('ricoz_auth_token');
+        }
+      });
+    } else if (savedToken) {
+      frame = window.requestAnimationFrame(() => {
+        setAuthToken(savedToken);
+      });
       fetch('/api/auth', {
         headers: { 'Authorization': `Bearer ${savedToken}` }
       })
@@ -333,10 +392,12 @@ export default function Home() {
     }
 
     // Load saved step notes from localStorage
-    const savedNotes = localStorage.getItem('ricoz_step_notes');
-    if (savedNotes) {
-      try { setStepNotes(JSON.parse(savedNotes)); } catch {}
-    }
+    const notesFrame = window.requestAnimationFrame(() => {
+      const savedNotes = localStorage.getItem('ricoz_step_notes');
+      if (savedNotes) {
+        try { setStepNotes(JSON.parse(savedNotes)); } catch {}
+      }
+    });
 
     // Load AI engine & RAG settings
     fetch('/api/settings', {
@@ -353,6 +414,11 @@ export default function Home() {
         }
       })
       .catch(() => {});
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(notesFrame);
+    };
   }, []);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -370,6 +436,21 @@ export default function Home() {
         })
       });
 
+      const contentType = res.headers.get('content-type') || '';
+      if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+        // Static Cloudflare Pages fallback when POST /api/auth runtime is unavailable
+        const edgeResult =
+          authMode === 'signup'
+            ? await staticAuthSignup(authForm)
+            : await staticAuthSignin({ email: authForm.email, password: authForm.password });
+        setAuthToken(edgeResult.token);
+        setCurrentUser(edgeResult.user);
+        localStorage.setItem('ricoz_auth_token', edgeResult.token);
+        setShowAuthModal(false);
+        setAuthForm({ name: '', email: '', password: '', department: 'Engineering', role: 'employee' });
+        return;
+      }
+
       const data = await res.json();
       if (!res.ok || !data.success) {
         setAuthError(data.error || 'Authentication failed');
@@ -382,8 +463,8 @@ export default function Home() {
       localStorage.setItem('ricoz_auth_token', data.token);
       setShowAuthModal(false);
       setAuthForm({ name: '', email: '', password: '', department: 'Engineering', role: 'employee' });
-    } catch {
-      setAuthError('Connection error during authentication.');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Connection error during authentication.');
     } finally {
       setAuthLoading(false);
     }
@@ -393,6 +474,7 @@ export default function Home() {
     setCurrentUser(null);
     setAuthToken('');
     localStorage.removeItem('ricoz_auth_token');
+    clearStaticSession();
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -419,6 +501,23 @@ export default function Home() {
         },
         body: JSON.stringify(payload)
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+        localStorage.setItem(
+          'verisop_ai_settings_v1',
+          JSON.stringify({
+            llmProvider: settingsForm.llmProvider,
+            modelName: settingsForm.modelName,
+            temperature: Number(settingsForm.temperature),
+            ragTopK: Number(settingsForm.ragTopK),
+            strictPrerequisites: settingsForm.strictPrerequisites,
+            enableHallucinationGuard: settingsForm.enableHallucinationGuard
+          })
+        );
+        setSettingsSuccess('AI Engine configuration saved for this workspace session.');
+        setTimeout(() => setSettingsSuccess(null), 3000);
+        return;
+      }
       const data = await res.json();
       if (data.success) {
         setSettingsSuccess('AI Engine and API Keys updated successfully!');
@@ -648,247 +747,254 @@ export default function Home() {
         </div>
       )}
 
-      {/* Enterprise Editorial Header */}
-      <header 
-        className="border-b backdrop-blur sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between transition-colors shadow-xs"
+      {/* Enterprise Editorial 2-Row Header */}
+      <header
+        className="border-b backdrop-blur sticky top-0 z-40 transition-colors shadow-xs"
         style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
       >
-        <div className="flex items-center gap-4">
-          <div 
-            className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105"
-            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-          >
-            <Bot className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-editorial text-xl font-medium tracking-tight" style={{ color: 'var(--ink)' }}>
-                RicoZ SOP Interactive Tutor
-              </h1>
-              <span 
-                className="text-[11px] px-2 py-0.5 rounded-full font-mono-code border"
-                style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
-              >
-                CATALOG #86
-              </span>
-              <span 
-                className="text-[11px] px-2 py-0.5 rounded-full font-mono-code border"
-                style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-              >
-                v2.0 PRODUCTION
-              </span>
+        {/* Row 1: Brand Identity & Controls */}
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <div
+              className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105 shrink-0"
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+            >
+              <Bot className="h-5 w-5" />
             </div>
-            <p className="text-xs hidden sm:block mt-0.5" style={{ color: 'var(--ink-2)' }}>
-              Operational Procedure Execution, Multi-Source RAG &amp; Conflict Governance Engine
-            </p>
-          </div>
-        </div>
-
-        {/* View Switchers (Editorial Pill Segmented Control) */}
-        <div 
-          className="flex items-center border rounded-full p-1"
-          style={{ background: 'var(--pill)', borderColor: 'var(--line)' }}
-        >
-          <button
-            onClick={() => setActiveTab('tutor')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'tutor' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'tutor' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'tutor' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'tutor' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5" style={{ color: activeTab === 'tutor' ? 'var(--accent)' : 'inherit' }} />
-            <span>Tutor Chat</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('stepper')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'stepper' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'stepper' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'stepper' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'stepper' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Layers className="h-3.5 w-3.5" style={{ color: activeTab === 'stepper' ? 'var(--accent)' : 'inherit' }} />
-            <span>SOP Stepper</span>
-            <span 
-              className="text-[10px] px-1.5 py-0.2 rounded-full font-mono-code"
-              style={{ background: 'var(--pill)', color: 'var(--ink)' }}
-            >
-              {completedCount}/{activeSteps.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('knowledge')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'knowledge' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'knowledge' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'knowledge' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'knowledge' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <BookOpen className="h-3.5 w-3.5" style={{ color: activeTab === 'knowledge' ? 'var(--accent)' : 'inherit' }} />
-            <span>Knowledge Base</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('compliance')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'compliance' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'compliance' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'compliance' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'compliance' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTab === 'compliance' ? 'var(--accent)' : 'inherit' }} />
-            <span>Compliance Monitor</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('admin')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5"
-            style={{
-              background: activeTab === 'admin' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'admin' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'admin' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'admin' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Lock className="h-3.5 w-3.5" style={{ color: activeTab === 'admin' ? 'var(--accent)' : 'inherit' }} />
-            <span>Admin Console</span>
-            <span className="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full border" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}>
-              RBAC
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('pitch')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer"
-            style={{
-              background: activeTab === 'pitch' ? 'var(--card)' : 'transparent',
-              color: activeTab === 'pitch' ? 'var(--ink)' : 'var(--ink-2)',
-              boxShadow: activeTab === 'pitch' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
-              border: activeTab === 'pitch' ? '1px solid var(--line-strong)' : '1px solid transparent'
-            }}
-          >
-            <Presentation className="h-3.5 w-3.5" style={{ color: activeTab === 'pitch' ? 'var(--accent)' : 'inherit' }} />
-            <span>Investor Deck</span>
-            <span className="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full border" style={{ background: 'var(--accent-tint)', borderColor: 'var(--accent)', color: 'var(--accent)' }}>
-              SEED
-            </span>
-          </button>
-        </div>
-
-        {/* Theme Toggle & Status Indicators */}
-        <div className="flex items-center gap-3">
-          {/* Dual Board Mode Toggle (Standard App vs. Responsive Board Deck) */}
-          <div className="flex items-center border rounded-full p-0.5" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)' }}>
-            <button
-              onClick={() => setViewMode('standard')}
-              className="px-3 py-1 rounded-full text-xs font-medium transition-all"
-              style={{
-                background: viewMode === 'standard' ? 'var(--card)' : 'transparent',
-                color: viewMode === 'standard' ? 'var(--ink)' : 'var(--ink-2)',
-                boxShadow: viewMode === 'standard' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
-              }}
-            >
-              Standard
-            </button>
-            <button
-              onClick={() => setViewMode('boards')}
-              className="px-3 py-1 rounded-full text-xs font-medium transition-all"
-              style={{
-                background: viewMode === 'boards' ? 'var(--accent)' : 'transparent',
-                color: viewMode === 'boards' ? 'var(--on-accent)' : 'var(--ink-2)',
-                boxShadow: viewMode === 'boards' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none'
-              }}
-            >
-              Board View
-            </button>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-editorial text-xl font-semibold tracking-tight" style={{ color: 'var(--ink)' }}>
+                  {cms.siteSettings.brandName}
+                </h1>
+                <span
+                  className="text-[10px] px-2 py-0.5 rounded-full font-mono-code border"
+                  style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)', color: 'var(--ink-2)' }}
+                >
+                  CATALOG #86
+                </span>
+                <span
+                  className="text-[10px] px-2 py-0.5 rounded-full font-mono-code border hidden sm:inline-block"
+                  style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
+                >
+                  v2.0 PRODUCTION
+                </span>
+              </div>
+              <p className="text-xs hidden md:block mt-0.5" style={{ color: 'var(--ink-2)' }}>
+                {cms.siteSettings.tagline}
+              </p>
+            </div>
           </div>
 
-          {/* User Auth Status / Sign In Pill */}
-          {currentUser ? (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full border shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}>
-              <div className="h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold font-mono-code" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
-                {currentUser.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-[11px] font-medium leading-none" style={{ color: 'var(--ink)' }}>{currentUser.name}</span>
-                <span className="text-[9px] font-mono-code leading-none mt-0.5" style={{ color: 'var(--ink-2)' }}>{currentUser.role}</span>
-              </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <PwaInstallButton compact />
+
+            {/* Dual Board Mode Toggle */}
+            <div className="hidden sm:flex items-center border rounded-full p-0.5" style={{ background: 'var(--pill)', borderColor: 'var(--line-strong)' }}>
               <button
-                onClick={handleSignOut}
-                title="Sign out"
-                className="p-1 rounded-full hover:opacity-75 transition-opacity"
-                style={{ color: 'var(--ink-3)' }}
+                onClick={() => setViewMode('standard')}
+                className="px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer"
+                style={{
+                  background: viewMode === 'standard' ? 'var(--card)' : 'transparent',
+                  color: viewMode === 'standard' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: viewMode === 'standard' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
+                }}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                Standard
+              </button>
+              <button
+                onClick={() => setViewMode('boards')}
+                className="px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer"
+                style={{
+                  background: viewMode === 'boards' ? 'var(--accent)' : 'transparent',
+                  color: viewMode === 'boards' ? 'var(--on-accent)' : 'var(--ink-2)',
+                  boxShadow: viewMode === 'boards' ? '0 1px 4px rgba(0,0,0,0.1)' : 'none'
+                }}
+              >
+                Board View
               </button>
             </div>
-          ) : (
-            <button
-              onClick={() => { setShowAuthModal(true); setAuthMode('signin'); }}
-              className="px-3.5 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 shadow-xs transition-transform hover:scale-102 cursor-pointer"
-              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            >
-              <LogIn className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-              <span>Sign In / Sign Up</span>
-            </button>
-          )}
 
-          <button
-            onClick={() => setShowSettingsModal(true)}
-            aria-label="AI Engine & API Settings"
-            className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer hover:border-cyan-400"
-            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-            title="Configure Real AI Provider & API Keys"
-          >
-            <Sliders className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-            <span className="hidden sm:inline font-mono-code text-[11px]">Settings</span>
-            {settingsForm.hasCustomKey && (
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok)' }} />
-            )}
-          </button>
-
-          <button
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-2 transition-all shadow-xs hover:border-zinc-400"
-            style={{
-              background: 'var(--card)',
-              borderColor: 'var(--line-strong)',
-              color: 'var(--ink)'
-            }}
-            title={`Switch to ${theme === 'dark' ? 'Warm Paper & Ink (Light)' : 'Obsidian Studio (Dark)'} Theme`}
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span className="hidden md:inline font-mono-code text-[11px]">Light (Paper)</span>
-              </>
+            {currentUser ? (
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full border shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line-strong)' }}>
+                <div className="h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold font-mono-code" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
+                  {currentUser.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="hidden sm:flex flex-col text-left">
+                  <span className="text-[11px] font-medium leading-none" style={{ color: 'var(--ink)' }}>{currentUser.name}</span>
+                  <span className="text-[9px] font-mono-code leading-none mt-0.5" style={{ color: 'var(--ink-2)' }}>{currentUser.role}</span>
+                </div>
+                <button
+                  onClick={handleSignOut}
+                  title="Sign out"
+                  className="p-1 rounded-full hover:opacity-75 transition-opacity cursor-pointer"
+                  style={{ color: 'var(--ink-3)' }}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
             ) : (
-              <>
-                <Moon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span className="hidden md:inline font-mono-code text-[11px]">Dark (Obsidian)</span>
-              </>
+              <button
+                onClick={() => { setShowAuthModal(true); setAuthMode('signin'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium border flex items-center gap-1.5 shadow-xs transition-transform hover:scale-102 cursor-pointer"
+                style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+              >
+                <LogIn className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                <span>Sign In</span>
+              </button>
             )}
-          </button>
 
-          <div className="hidden xl:flex items-center gap-3 text-xs">
-            <div 
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border shadow-xs"
+            <button
+              onClick={() => setShowSettingsModal(true)}
+              aria-label="AI Engine & API Settings"
+              className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+              style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+              title="Configure Real AI Provider & API Keys"
+            >
+              <Sliders className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              <span className="hidden lg:inline font-mono-code text-[11px]">Settings</span>
+              {settingsForm.hasCustomKey && (
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok)' }} />
+              )}
+            </button>
+
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="px-3 py-1.5 rounded-full border text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+              style={{
+                background: 'var(--card)',
+                borderColor: 'var(--line-strong)',
+                color: 'var(--ink)'
+              }}
+              title={`Switch to ${theme === 'dark' ? 'Warm Paper & Ink (Light)' : 'Obsidian Studio (Dark)'} Theme`}
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                  <span className="hidden lg:inline font-mono-code text-[11px]">Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                  <span className="hidden lg:inline font-mono-code text-[11px]">Dark</span>
+                </>
+              )}
+            </button>
+
+            <div
+              className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full border shadow-xs"
               style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
             >
               <span className="h-2 w-2 rounded-full inline-block animate-pulse" style={{ background: 'var(--ok)' }} />
-              <span className="font-mono-code text-[11px]">RAG Indexed: 9 Docs</span>
+              <span className="font-mono-code text-[11px]">RAG: {docs.length || 9} Docs</span>
             </div>
-            <div className="flex items-center gap-1.5" style={{ color: 'var(--ink-3)' }}>
-              <Database className="h-3.5 w-3.5" />
-              <span className="text-[11px]">Notion · Drive · Confluence</span>
+          </div>
+        </div>
+
+        {/* Row 2: Product Workbench Tabs & 10 Interconnected Public Website Pages */}
+        <div className="border-t px-4 md:px-6 py-2" style={{ borderColor: 'var(--line)', background: 'var(--card-subtle)' }}>
+          <div className="max-w-7xl mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-2">
+            {/* Core Product Switchers */}
+            <div
+              className="flex items-center border rounded-full p-1 overflow-x-auto gap-0.5"
+              style={{ background: 'var(--pill)', borderColor: 'var(--line)' }}
+            >
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('tutor'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'tutor' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'tutor' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'tutor' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'tutor' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" style={{ color: activeTab === 'tutor' ? 'var(--accent)' : 'inherit' }} />
+                <span>Tutor Chat</span>
+              </button>
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('stepper'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'stepper' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'stepper' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'stepper' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'stepper' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <Layers className="h-3.5 w-3.5" style={{ color: activeTab === 'stepper' ? 'var(--accent)' : 'inherit' }} />
+                <span>SOP Stepper</span>
+                <span className="text-[10px] px-1.5 rounded-full font-mono-code" style={{ background: 'var(--pill)', color: 'var(--ink)' }}>
+                  {completedCount}/{activeSteps.length}
+                </span>
+              </button>
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('knowledge'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'knowledge' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'knowledge' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'knowledge' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'knowledge' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <BookOpen className="h-3.5 w-3.5" style={{ color: activeTab === 'knowledge' ? 'var(--accent)' : 'inherit' }} />
+                <span>Knowledge Base</span>
+              </button>
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('compliance'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'compliance' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'compliance' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'compliance' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'compliance' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" style={{ color: activeTab === 'compliance' ? 'var(--accent)' : 'inherit' }} />
+                <span>Compliance</span>
+              </button>
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('admin'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'admin' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'admin' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'admin' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'admin' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <Lock className="h-3.5 w-3.5" style={{ color: activeTab === 'admin' ? 'var(--accent)' : 'inherit' }} />
+                <span>Admin &amp; CMS</span>
+              </button>
+              <button
+                onClick={() => { setViewMode('standard'); setActiveTab('pitch'); }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                style={{
+                  background: activeTab === 'pitch' ? 'var(--card)' : 'transparent',
+                  color: activeTab === 'pitch' ? 'var(--ink)' : 'var(--ink-2)',
+                  boxShadow: activeTab === 'pitch' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                  border: activeTab === 'pitch' ? '1px solid var(--line-strong)' : '1px solid transparent'
+                }}
+              >
+                <Presentation className="h-3.5 w-3.5" style={{ color: activeTab === 'pitch' ? 'var(--accent)' : 'inherit' }} />
+                <span>Pitch Deck</span>
+              </button>
             </div>
+
+            {/* Website Pages Quick Navigation */}
+            <nav aria-label="Website pages" className="flex items-center gap-1.5 overflow-x-auto text-[11px] font-medium">
+              {PUBLIC_NAV_LINKS.filter(l => l.href !== '/' && l.href !== '/privacy' && l.href !== '/terms').map(link => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="px-2.5 py-1 rounded-full border whitespace-nowrap transition-colors hover:opacity-80"
+                  style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </div>
       </header>
@@ -975,7 +1081,7 @@ export default function Home() {
                       <div className="h-7 w-7 rounded-lg flex items-center justify-center font-bold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>
                         <Bot className="h-4 w-4" />
                       </div>
-                      <span className="font-editorial text-base font-semibold" style={{ color: 'var(--ink)' }}>RicoZ SOP</span>
+                      <span className="font-editorial text-base font-semibold" style={{ color: 'var(--ink)' }}>{cms.siteSettings.brandName}</span>
                     </div>
                     <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full border" style={{ background: 'var(--pill)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}>
                       v2.0
@@ -1190,7 +1296,51 @@ export default function Home() {
         {/* TAB 1: TUTOR CHAT & COMPANION STEPPER VIEW                                */}
         {/* ========================================================================= */}
         {activeTab === 'tutor' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+          <div className="space-y-8 flex-1">
+            {/* Compact Editorial Hero Value Banner managed by Admin CMS */}
+            <div
+              className="border rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
+              style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+            >
+              <div className="space-y-1.5 max-w-2xl">
+                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full uppercase font-semibold" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
+                  {cms.siteSettings.brandName} · Enterprise SOP Intelligence
+                </span>
+                <h2 className="font-editorial text-xl md:text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
+                  {cms.siteSettings.heroTitle}
+                </h2>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                  {cms.siteSettings.heroSubtitle}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('sop-tutor-input')?.focus()}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{cms.siteSettings.heroCtaLabel}</span>
+                </button>
+                <a
+                  href="#customer-video-showcase"
+                  className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer"
+                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                >
+                  Watch 3-Min Demo
+                </a>
+                <Link
+                  href="/services"
+                  className="px-3.5 py-2 rounded-xl border text-xs font-medium"
+                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
+                >
+                  B2B Pricing →
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* Left Column: Conversational Tutor */}
             <section 
@@ -1363,6 +1513,7 @@ export default function Home() {
                 style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
               >
                 <input
+                  id="sop-tutor-input"
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -1589,6 +1740,70 @@ export default function Home() {
               </div>
 
             </section>
+          </div>
+
+          {/* Customer Onboarding Video Walkthrough */}
+          <div id="customer-video-showcase">
+            <CustomerVideoShowcase
+              settings={cms.siteSettings}
+              onStartDemo={() => document.getElementById('sop-tutor-input')?.focus()}
+            />
+          </div>
+
+          {/* Live B2B Pricing Packages Preview (Admin CMS Managed) */}
+          <section
+            className="border rounded-2xl p-6 space-y-5 shadow-xs"
+            style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: 'var(--line)' }}>
+              <div>
+                <span className="text-[10px] font-mono-code uppercase font-semibold" style={{ color: 'var(--accent)' }}>
+                  B2B Commercial Tiers · CMS Managed
+                </span>
+                <h3 className="font-editorial text-xl font-bold" style={{ color: 'var(--ink)' }}>
+                  Enterprise SOP Plans &amp; Onboarding Packages
+                </h3>
+              </div>
+              <Link
+                href="/services"
+                className="text-xs font-semibold flex items-center gap-1"
+                style={{ color: 'var(--accent)' }}
+              >
+                <span>Compare All Services &amp; Pricing</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {cms.services.filter(s => s.kind === 'b2b_package').slice(0, 3).map(pkg => (
+                <div
+                  key={pkg.id}
+                  className="p-4 rounded-xl border flex flex-col justify-between gap-3"
+                  style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold" style={{ color: 'var(--ink)' }}>{pkg.name}</span>
+                      <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
+                        {pkg.badge}
+                      </span>
+                    </div>
+                    <div className="text-lg font-editorial font-bold" style={{ color: 'var(--ink)' }}>
+                      {pkg.price} <span className="text-[11px] font-normal font-mono-code" style={{ color: 'var(--ink-3)' }}>/ {pkg.billingCycle}</span>
+                    </div>
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>{pkg.summary}</p>
+                  </div>
+                  <Link
+                    href={`/contact?subject=${encodeURIComponent(`B2B Package Enquiry: ${pkg.name}`)}`}
+                    className="w-full py-2 rounded-xl text-xs font-semibold text-center"
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                  >
+                    {pkg.ctaLabel}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </section>
           </div>
         )}
 
@@ -1852,6 +2067,7 @@ export default function Home() {
               <div className="relative flex-1 max-w-md">
                 <Search className="h-4 w-4 absolute left-3.5 top-3" style={{ color: 'var(--ink-3)' }} />
                 <input
+                  id="sop-tutor-input"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -2236,7 +2452,7 @@ export default function Home() {
                   </span>
                 </div>
                 <h2 className="font-editorial text-2xl font-bold tracking-tight mt-1" style={{ color: 'var(--ink)' }}>
-                  RicoZ SOP Interactive Tutor — Pitch Deck
+                  {cms.siteSettings.brandName} — Investor Pitch Deck
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--ink-2)' }}>
                   The Unified Operating System for Enterprise SOPs, Multi-Source Reconciliation &amp; Interactive Step Execution.
@@ -2246,6 +2462,7 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 <a
                   href="/INVESTOR_PITCH_DECK.md"
+                  download="VeriSOP_Investor_Pitch_Deck.md"
                   target="_blank"
                   rel="noreferrer"
                   className="px-3.5 py-2 rounded-xl border text-xs font-mono-code flex items-center gap-1.5 shadow-xs transition-transform hover:scale-102 cursor-pointer"
@@ -2308,7 +2525,7 @@ export default function Home() {
                       Transforming Fragmented Company Documents into Autonomous, Zero-Hallucination Execution
                     </h3>
                     <p className="text-sm mt-3 leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                      RicoZ SOP Interactive Tutor solves the multi-billion dollar enterprise problem of contradictory, outdated, and ignored operating procedures. By combining 384-dimensional dense vectors, multi-source ingestion (Notion, Google Drive, Confluence), and strict sequential interactive checklists, we turn documentation into verified operational execution.
+                      {cms.siteSettings.brandName} (RicoZ SOP Interactive Tutor) solves the multi-billion dollar enterprise problem of contradictory, outdated, and ignored operating procedures. By combining 384-dimensional dense vectors, multi-source ingestion (Notion, Google Drive, Confluence), and strict sequential interactive checklists, we turn documentation into verified operational execution.
                     </p>
                   </div>
 
@@ -2341,7 +2558,7 @@ export default function Home() {
                   </div>
                   <div>
                     <h3 className="font-editorial text-3xl font-extrabold tracking-tight" style={{ color: 'var(--ink)' }}>
-                      The "Contradicted Claim" &amp; Naive Chunking Breakdown
+                      The &ldquo;Contradicted Claim&rdquo; &amp; Naive Chunking Breakdown
                     </h3>
                     <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--ink-2)' }}>
                       Enterprises waste hundreds of engineering hours and face severe compliance outages due to three fundamental technical failures in modern knowledge tools:
@@ -2513,7 +2730,7 @@ export default function Home() {
                       <thead>
                         <tr className="border-b font-mono-code text-[11px]" style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}>
                           <th className="pb-2">Capability</th>
-                          <th className="pb-2 font-bold" style={{ color: 'var(--accent)' }}>RicoZ SOP Tutor</th>
+                          <th className="pb-2 font-bold" style={{ color: 'var(--accent)' }}>{cms.siteSettings.brandName} Tutor</th>
                           <th className="pb-2">Standard Chatbots</th>
                           <th className="pb-2">Enterprise Search (Glean)</th>
                         </tr>
@@ -2680,6 +2897,16 @@ export default function Home() {
 
             </div>
 
+            {/* Website CMS Control Center (All 10 Pages, Customer Video & B2B Pricing) */}
+            <AdminCmsPanel
+              authToken={authToken}
+              userRole={currentUser?.role}
+              onRequestSignIn={() => {
+                setShowAuthModal(true);
+                setAuthMode('signin');
+              }}
+            />
+
           </div>
         )}
 
@@ -2815,7 +3042,7 @@ export default function Home() {
                   { platform: 'google_drive', name: 'Google Drive Shared Drives', connected: true, docCount: 2, lastSync: 'Recently', syncStatus: 'synced' },
                   { platform: 'confluence', name: 'Atlassian Confluence Space', connected: true, docCount: 2, lastSync: 'Recently', syncStatus: 'synced' },
                   { platform: 'custom_upload', name: 'Direct Operational Ingestion', connected: true, docCount: 1, lastSync: 'Live', syncStatus: 'idle' },
-                ]).map((conn: any) => (
+                ]).map(conn => (
                   <div key={conn.platform} className="border rounded-2xl p-4 space-y-3 shadow-xs" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-mono-code font-bold uppercase" style={{ color: 'var(--accent)' }}>
@@ -2937,7 +3164,7 @@ export default function Home() {
                       { id: '1', name: 'Shashank J', email: 'shashank.j8426@gmail.com', role: 'org_admin', department: 'Technology' },
                       { id: '2', name: 'Aarav Patel', email: 'aarav.patel@ricoz.enterprise.io', role: 'department_lead', department: 'DevOps & SRE' },
                       { id: '3', name: 'Priya Sharma', email: 'priya.sharma@ricoz.enterprise.io', role: 'employee', department: 'Human Resources' }
-                    ]).map((user: any) => (
+                    ]).map(user => (
                       <div key={user.email} className="border rounded-xl p-2.5 flex items-center justify-between text-xs" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
                         <div>
                           <div className="font-medium text-xs truncate max-w-[140px]" style={{ color: 'var(--ink)' }}>{user.name}</div>
@@ -2973,7 +3200,7 @@ export default function Home() {
                       { id: '1', action: 'USER_LOGIN', details: 'Admin session verified via HMAC', userName: 'Shashank J', timestamp: '10:00 AM', severity: 'info' },
                       { id: '2', action: 'SYNC_TRIGGERED', details: 'Notion delta synchronization complete', userName: 'System', timestamp: '09:30 AM', severity: 'info' },
                       { id: '3', action: 'POLICY_FLAGGED', details: 'Postgres vs Mongo stack conflict resolved', userName: 'Policy Sentinel', timestamp: '08:45 AM', severity: 'warn' }
-                    ]).map((log: any) => (
+                    ]).map(log => (
                       <div key={log.id} className="border-l-2 pl-2.5 py-1 text-[11px]" style={{ borderColor: log.severity === 'warn' ? 'var(--warn)' : 'var(--accent)' }}>
                         <div className="flex items-center justify-between font-mono-code text-[10px]">
                           <span style={{ color: 'var(--ink)' }}>{log.action}</span>
@@ -2989,6 +3216,16 @@ export default function Home() {
 
             </div>
 
+            {/* Website CMS Control Center (All 10 Pages, Customer Video & B2B Pricing) */}
+            <AdminCmsPanel
+              authToken={authToken}
+              userRole={currentUser?.role}
+              onRequestSignIn={() => {
+                setShowAuthModal(true);
+                setAuthMode('signin');
+              }}
+            />
+
           </div>
         )}
 
@@ -2997,19 +3234,33 @@ export default function Home() {
       </main>
 
       {/* Enterprise Editorial Footer */}
-      <footer 
-        className="border-t px-6 py-4 flex flex-col sm:flex-row items-center justify-between text-xs gap-2 transition-colors"
+      <footer
+        className="border-t px-4 md:px-6 py-5 text-xs transition-colors"
         style={{ background: 'var(--canvas)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}
       >
-        <div className="flex items-center gap-2">
-          <span className="font-editorial font-semibold text-sm" style={{ color: 'var(--ink)' }}>FIRSTRICOZ PRIVATE LIMITED</span>
-          <span>·</span>
-          <span>Internal Knowledge &amp; SOP Interactive Tutor</span>
-        </div>
-        <div className="flex items-center gap-4 text-[11px] font-mono-code">
-          <span>TechPulse Luxury Design Language</span>
-          <span style={{ color: 'var(--line-strong)' }}>|</span>
-          <span style={{ color: 'var(--ink)' }}>Zero-Layout Shift Certified</span>
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-editorial font-semibold text-sm" style={{ color: 'var(--ink)' }}>
+                {cms.siteSettings.brandName} · {cms.siteSettings.companyName}
+              </span>
+              <span>·</span>
+              <span>Catalog #86 SOP Knowledge &amp; Execution Engine</span>
+            </div>
+            <div className="text-[11px] font-mono-code" style={{ color: 'var(--ink-3)' }}>
+              Official Contact: {cms.siteSettings.supportEmail} · {cms.siteSettings.officeAddress}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap text-[11px] font-medium">
+            <Link href="/about" className="hover:underline">About</Link>
+            <Link href="/services" className="hover:underline">Services &amp; Pricing</Link>
+            <Link href="/blog" className="hover:underline">Blog</Link>
+            <Link href="/careers" className="hover:underline">Careers</Link>
+            <Link href="/faqs" className="hover:underline">FAQs</Link>
+            <Link href="/contact" className="hover:underline">Contact</Link>
+            <Link href="/privacy" className="hover:underline">Privacy</Link>
+            <Link href="/terms" className="hover:underline">Terms</Link>
+          </div>
         </div>
       </footer>
 
@@ -3115,7 +3366,7 @@ export default function Home() {
                     <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>Role</label>
                     <select
                       value={authForm.role}
-                      onChange={(e) => setAuthForm({ ...authForm, role: e.target.value as any })}
+                      onChange={(e) => setAuthForm({ ...authForm, role: e.target.value as 'employee' | 'department_lead' | 'org_admin' })}
                       className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
                       style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                     >
@@ -3230,7 +3481,7 @@ export default function Home() {
                   <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>Source Platform</label>
                   <select
                     value={docForm.sourcePlatform}
-                    onChange={(e) => setDocForm({ ...docForm, sourcePlatform: e.target.value as any })}
+                    onChange={(e) => setDocForm({ ...docForm, sourcePlatform: e.target.value as 'custom_upload' | 'notion' | 'google_drive' | 'confluence' })}
                     className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
                     style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                   >
@@ -3269,7 +3520,7 @@ export default function Home() {
                   style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
                 />
                 <span className="text-[11px] mt-1 block" style={{ color: 'var(--ink-3)' }}>
-                  Numbered lines (e.g. "1. Instruction") are automatically decomposed into interactive steps by the Tutor.
+                  Numbered lines (e.g. &ldquo;1. Instruction&rdquo;) are automatically decomposed into interactive steps by the Tutor.
                 </span>
               </div>
 
@@ -3289,6 +3540,168 @@ export default function Home() {
                   style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
                 >
                   {docLoading ? 'Indexing in Vector Store...' : 'Ingest & Index Document'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 3: AI ENGINE, RAG TUNING & API PROVIDER SETTINGS                    */}
+      {/* ========================================================================= */}
+      {showSettingsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+          style={{ background: 'rgba(0,0,0,0.45)' }}
+          onClick={() => setShowSettingsModal(false)}
+        >
+          <div
+            className="w-full max-w-lg border rounded-3xl p-6 shadow-2xl relative space-y-5"
+            style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', boxShadow: 'var(--shadow)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--line)' }}>
+              <div>
+                <span className="font-mono-code text-[11px] uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+                  Hybrid RAG &amp; Guardrail Configuration
+                </span>
+                <h3 className="font-editorial text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
+                  AI Engine Settings
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSettingsModal(false)}
+                className="p-1 rounded-full hover:opacity-75 transition-opacity cursor-pointer"
+                style={{ color: 'var(--ink-3)' }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {settingsSuccess && (
+              <div className="p-3 rounded-xl border text-xs flex items-center gap-2" style={{ background: 'var(--ok-bg)', borderColor: 'var(--ok)', color: 'var(--ok)' }}>
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{settingsSuccess}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSettings} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>LLM / Inference Engine</label>
+                  <select
+                    value={settingsForm.llmProvider}
+                    onChange={(e) =>
+                      setSettingsForm({
+                        ...settingsForm,
+                        llmProvider: e.target.value as 'local-rag' | 'gemini-1.5' | 'openai-gpt4o' | 'anthropic-claude' | 'groq-llama3'
+                      })
+                    }
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  >
+                    <option value="local-rag">Deterministic Hybrid RAG (Built-in)</option>
+                    <option value="gemini-1.5">Google Gemini 1.5 Pro</option>
+                    <option value="openai-gpt4o">OpenAI GPT-4o</option>
+                    <option value="anthropic-claude">Anthropic Claude</option>
+                    <option value="groq-llama3">Groq Llama 3</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>Model Identifier</label>
+                  <input
+                    type="text"
+                    value={settingsForm.modelName}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, modelName: e.target.value })}
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
+                    Temperature ({settingsForm.temperature})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.1"
+                    value={settingsForm.temperature}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, temperature: Number(e.target.value) })}
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
+                    RAG Top-K Chunks
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="15"
+                    value={settingsForm.ragTopK}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, ragTopK: Number(e.target.value) })}
+                    className="w-full border rounded-xl px-3 py-2 text-xs focus:outline-none"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono-code mb-1" style={{ color: 'var(--ink-2)' }}>
+                  External Provider API Key (Optional · Server Mode Only)
+                </label>
+                <input
+                  type="password"
+                  value={settingsForm.apiKey}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, apiKey: e.target.value })}
+                  placeholder="Optional for external LLM providers"
+                  className="w-full border rounded-xl px-3.5 py-2 text-xs focus:outline-none"
+                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                />
+              </div>
+
+              <div className="space-y-2 text-xs" style={{ color: 'var(--ink)' }}>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settingsForm.strictPrerequisites}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, strictPrerequisites: e.target.checked })}
+                  />
+                  <span>Enforce Strict Step Prerequisites in SOP Stepper</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settingsForm.enableHallucinationGuard}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, enableHallucinationGuard: e.target.checked })}
+                  />
+                  <span>Enable Zero-Hallucination &amp; Policy Contradiction Guard</span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t" style={{ borderColor: 'var(--line)' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-medium cursor-pointer"
+                  style={{ color: 'var(--ink-2)' }}
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={settingsLoading}
+                  className="px-5 py-2 rounded-xl text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                >
+                  {settingsLoading ? 'Saving...' : 'Save Engine Settings'}
                 </button>
               </div>
             </form>

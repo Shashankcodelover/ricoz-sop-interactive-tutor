@@ -49,11 +49,13 @@ export function useCmsState() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const local = readLocalCms();
-    if (local) {
-      setCms(local);
-    }
-    setHydrated(true);
+    const frame = window.requestAnimationFrame(() => {
+      const local = readLocalCms();
+      if (local) {
+        setCms(local);
+      }
+      setHydrated(true);
+    });
 
     // Attempt background server hydration if running on Node/Workers runtime
     fetch('/api/cms')
@@ -83,6 +85,7 @@ export function useCmsState() {
     window.addEventListener(EVENT_NAME, handleCustom);
     window.addEventListener('storage', handleStorage);
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener(EVENT_NAME, handleCustom);
       window.removeEventListener('storage', handleStorage);
     };
