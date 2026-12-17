@@ -82,9 +82,30 @@ async function run() {
     assert.strictEqual(contact.status, 200);
     assert.ok(contact.body.cms.enquiries[0].name.includes('Rahul'));
     assert.ok(!contact.body.cms.enquiries[0].name.includes('<script>'));
+    const enquiryId = contact.body.cms.enquiries[0].id;
 
-    // 4. Authenticated org_admin can upsert and delete blog item
+    // 4. Authenticated org_admin can update submission status and upsert/delete blog items
     const token = signAdminToken();
+    const statusUpdate = await requestJson(
+      5102,
+      'POST',
+      '/api/cms',
+      { action: 'update_submission_status', target: 'enquiries', id: enquiryId, status: 'reviewed' },
+      { Authorization: `Bearer ${token}` }
+    );
+    assert.strictEqual(statusUpdate.status, 200);
+    assert.strictEqual(statusUpdate.body.cms.enquiries[0].status, 'reviewed');
+
+    const statusDel = await requestJson(
+      5102,
+      'POST',
+      '/api/cms',
+      { action: 'delete_submission', target: 'enquiries', id: enquiryId },
+      { Authorization: `Bearer ${token}` }
+    );
+    assert.strictEqual(statusDel.status, 200);
+    assert.strictEqual(statusDel.body.cms.enquiries.some(e => e.id === enquiryId), false);
+
     const upsert = await requestJson(
       5102,
       'POST',
@@ -92,12 +113,23 @@ async function run() {
       {
         action: 'upsert_item',
         collection: 'blogs',
-        item: { id: 'blog_test_1', title: 'Security Verified Post', category: 'SecOps', excerpt: 'Zero leaks', content: 'Detailed body' }
+        item: {
+          id: 'blog_test_1',
+          title: 'Security Verified Post',
+          category: 'SecOps',
+          excerpt: 'Zero leaks',
+          content: 'Detailed body',
+          coverImageUrl: 'javascript:alert(1)',
+          isAnnouncement: true
+        }
       },
       { Authorization: `Bearer ${token}` }
     );
     assert.strictEqual(upsert.status, 200);
-    assert.ok(upsert.body.cms.blogs.some(b => b.id === 'blog_test_1'));
+    const createdBlog = upsert.body.cms.blogs.find(b => b.id === 'blog_test_1');
+    assert.ok(createdBlog);
+    assert.strictEqual(createdBlog.coverImageUrl, '');
+    assert.strictEqual(createdBlog.isAnnouncement, true);
 
     const del = await requestJson(
       5102,
@@ -109,7 +141,7 @@ async function run() {
     assert.strictEqual(del.status, 200);
     assert.ok(!del.body.cms.blogs.some(b => b.id === 'blog_test_1'));
 
-    console.log('ALL BACKEND CMS API & SECURITY TESTS PASSED (5/5)');
+    console.log('ALL BACKEND CMS API & SECURITY TESTS PASSED (7/7)');
   } finally {
     server.close();
   }

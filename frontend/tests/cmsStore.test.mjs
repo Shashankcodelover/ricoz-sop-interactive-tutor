@@ -41,10 +41,16 @@ test('applyCmsMutation updates brand settings, manages collections, and records 
     action: 'update_settings',
     data: {
       brandName: 'VeriSOP Enterprise',
+      logoUrl: 'javascript:alert(1)',
+      heroBannerUrl: 'https://ricoz-sop-tutor.pages.dev/icon-512.png',
+      usps: ['USP 1: Verified Hybrid RAG', 'USP 2: Admin CMS Control'],
       customerVideoUrl: 'https://youtu.be/demoVideo01'
     }
   });
   assert.equal(state.siteSettings.brandName, 'VeriSOP Enterprise');
+  assert.equal(state.siteSettings.logoUrl, '');
+  assert.equal(state.siteSettings.heroBannerUrl, 'https://ricoz-sop-tutor.pages.dev/icon-512.png');
+  assert.equal(state.siteSettings.usps.length, 2);
   assert.equal(state.siteSettings.customerVideoUrl, 'https://youtu.be/demoVideo01');
 
   state = applyCmsMutation(state, {
@@ -58,10 +64,29 @@ test('applyCmsMutation updates brand settings, manages collections, and records 
       publishedAt: '2026-12-17',
       readTime: '3 min read',
       excerpt: 'How VeriSOP stops policy hallucinations.',
-      content: 'Full technical deep-dive.'
+      content: 'Full technical deep-dive.',
+      coverImageUrl: 'https://ricoz-sop-tutor.pages.dev/icon-192.png',
+      isAnnouncement: true
     }
   });
   assert.equal(state.blogs[0]?.id, 'blog_test_1');
+  assert.equal(state.blogs[0]?.isAnnouncement, true);
+  assert.equal(state.blogs[0]?.coverImageUrl, 'https://ricoz-sop-tutor.pages.dev/icon-192.png');
+
+  state = applyCmsMutation(state, {
+    action: 'upsert_item',
+    collection: 'clients',
+    item: {
+      id: 'cli_test_1',
+      name: 'Cloudflare',
+      sector: 'Edge Network',
+      integrationType: 'Pages CDN',
+      summary: 'Global edge hosting.',
+      badge: 'Verified',
+      logoUrl: 'data:text/html,xss'
+    }
+  });
+  assert.equal(state.clients[0]?.logoUrl, '');
 
   state = applyCmsMutation(state, {
     action: 'submit_contact',
@@ -73,8 +98,24 @@ test('applyCmsMutation updates brand settings, manages collections, and records 
       message: 'We would like a 25-seat VeriSOP trial.'
     }
   });
+  const enqId = state.enquiries[0]?.id || '';
   assert.equal(state.enquiries[0]?.name, 'Aarav');
   assert.equal(state.enquiries[0]?.status, 'new');
+
+  state = applyCmsMutation(state, {
+    action: 'update_submission_status',
+    target: 'enquiries',
+    id: enqId,
+    status: 'resolved'
+  });
+  assert.equal(state.enquiries[0]?.status, 'resolved');
+
+  state = applyCmsMutation(state, {
+    action: 'delete_submission',
+    target: 'enquiries',
+    id: enqId
+  });
+  assert.equal(state.enquiries.length, 0);
 
   state = applyCmsMutation(state, {
     action: 'submit_career',
@@ -87,8 +128,24 @@ test('applyCmsMutation updates brand settings, manages collections, and records 
       experienceSummary: '3 years building Next.js + LangGraph RAG pipelines.'
     }
   });
+  const appId = state.applications[0]?.id || '';
   assert.equal(state.applications[0]?.portfolioUrl, '');
   assert.equal(state.applications[0]?.applicantName, 'Neha Rao');
+
+  state = applyCmsMutation(state, {
+    action: 'update_submission_status',
+    target: 'applications',
+    id: appId,
+    status: 'shortlisted'
+  });
+  assert.equal(state.applications[0]?.status, 'shortlisted');
+
+  state = applyCmsMutation(state, {
+    action: 'delete_submission',
+    target: 'applications',
+    id: appId
+  });
+  assert.equal(state.applications.length, 0);
 
   state = applyCmsMutation(state, {
     action: 'delete_item',

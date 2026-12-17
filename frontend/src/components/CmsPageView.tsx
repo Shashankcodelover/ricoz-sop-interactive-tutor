@@ -17,10 +17,13 @@ import {
   ShieldCheck,
   Star,
   MapPin,
-  Send
+  Send,
+  Megaphone,
+  Search
 } from 'lucide-react';
 import { useCmsState } from '@/lib/cmsClient';
 import { BlogPostItem, CmsState, CmsMutation } from '@/lib/cmsStore';
+import { SafeMediaImage } from './SafeMediaImage';
 
 export type PublicPageType =
   | 'about'
@@ -62,6 +65,18 @@ function AboutSection({ cms }: { cms: CmsState }) {
         subtitle={cms.about.story}
       />
 
+      {cms.siteSettings.heroBannerUrl && (
+        <div className="border rounded-2xl overflow-hidden" style={{ borderColor: 'var(--line-strong)' }}>
+          <SafeMediaImage
+            src={cms.siteSettings.heroBannerUrl}
+            alt={`${cms.siteSettings.brandName} banner`}
+            width={1200}
+            height={360}
+            className="w-full max-h-64 object-cover"
+          />
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="border rounded-2xl p-6 space-y-2" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
           <h2 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>Our Mission</h2>
@@ -93,9 +108,18 @@ function AboutSection({ cms }: { cms: CmsState }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {cms.about.teamMembers.map(member => (
             <div key={member.id} className="border rounded-2xl p-5 space-y-2" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-              <div className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-sm" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
-                {member.name.charAt(0).toUpperCase()}
-              </div>
+              <SafeMediaImage
+                src={member.avatarUrl}
+                alt={member.name}
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-xl object-cover"
+                fallback={
+                  <div className="h-11 w-11 rounded-xl flex items-center justify-center font-bold text-sm" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
+                    {member.name.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
               <h3 className="font-bold text-sm" style={{ color: 'var(--ink)' }}>{member.name}</h3>
               <div className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>{member.role}</div>
               <div className="text-[11px] font-mono-code" style={{ color: 'var(--ink-3)' }}>{member.department}</div>
@@ -203,16 +227,52 @@ function BlogSection({ cms }: { cms: CmsState }) {
   const [selectedPost, setSelectedPost] = useState<BlogPostItem | null>(null);
   const [categoryFilter, setCategoryFilter] = useState('All');
 
-  const categories = ['All', ...Array.from(new Set(cms.blogs.map(b => b.category)))];
-  const filtered = categoryFilter === 'All' ? cms.blogs : cms.blogs.filter(b => b.category === categoryFilter);
+  const announcements = cms.blogs.filter(b => b.isAnnouncement);
+  const categories = [
+    'All',
+    ...(announcements.length > 0 ? ['Announcements'] : []),
+    ...Array.from(new Set(cms.blogs.map(b => b.category)))
+  ];
+  const filtered =
+    categoryFilter === 'All'
+      ? cms.blogs
+      : categoryFilter === 'Announcements'
+        ? announcements
+        : cms.blogs.filter(b => b.category === categoryFilter);
 
   return (
     <div className="space-y-8">
       <PageHeader
-        badge="Blog & Insights"
+        badge="Blog, Insights & Company Announcements"
         title="Engineering Deep Dives & Operational Intelligence"
-        subtitle="Articles published and managed live via the VeriSOP Admin Console CMS."
+        subtitle="Articles and company announcements published live via the VeriSOP Admin Console CMS."
       />
+
+      {announcements.length > 0 && (
+        <div
+          className="border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          style={{ background: 'var(--accent-tint)', borderColor: 'var(--accent)' }}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-[11px] font-mono-code font-bold uppercase" style={{ color: 'var(--accent)' }}>
+              <Megaphone className="h-3.5 w-3.5" />
+              <span>Pinned Company Announcement · {announcements[0].publishedAt}</span>
+            </div>
+            <h2 className="font-editorial text-lg font-bold" style={{ color: 'var(--ink)' }}>
+              {announcements[0].title}
+            </h2>
+            <p className="text-xs max-w-3xl" style={{ color: 'var(--ink-2)' }}>{announcements[0].excerpt}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedPost(announcements[0])}
+            className="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
+            style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+          >
+            Read Announcement
+          </button>
+        </div>
+      )}
 
       <div className="flex items-center gap-2 flex-wrap">
         {categories.map(cat => (
@@ -241,8 +301,22 @@ function BlogSection({ cms }: { cms: CmsState }) {
           {filtered.map(post => (
             <article key={post.id} className="border rounded-2xl p-5 flex flex-col justify-between space-y-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-mono-code">
-                  <span className="px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>{post.category}</span>
+                {post.coverImageUrl && (
+                  <SafeMediaImage
+                    src={post.coverImageUrl}
+                    alt={post.title}
+                    width={480}
+                    height={220}
+                    className="w-full h-36 object-cover rounded-xl mb-1"
+                  />
+                )}
+                <div className="flex items-center justify-between text-[11px] font-mono-code gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>{post.category}</span>
+                    {post.isAnnouncement && (
+                      <span className="px-2 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>Announcement</span>
+                    )}
+                  </div>
                   <span style={{ color: 'var(--ink-3)' }}>{post.readTime}</span>
                 </div>
                 <h2 className="font-editorial text-lg font-bold leading-snug" style={{ color: 'var(--ink)' }}>{post.title}</h2>
@@ -267,6 +341,15 @@ function BlogSection({ cms }: { cms: CmsState }) {
 
       {selectedPost && (
         <div className="border rounded-3xl p-6 sm:p-8 space-y-4 shadow-sm" style={{ background: 'var(--canvas)', borderColor: 'var(--accent)' }}>
+          {selectedPost.coverImageUrl && (
+            <SafeMediaImage
+              src={selectedPost.coverImageUrl}
+              alt={selectedPost.title}
+              width={960}
+              height={320}
+              className="w-full max-h-60 object-cover rounded-2xl"
+            />
+          )}
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <span className="text-[11px] font-mono-code uppercase" style={{ color: 'var(--accent)' }}>
@@ -619,8 +702,15 @@ function ClientsSection({ cms }: { cms: CmsState }) {
         {cms.clients.map(client => (
           <div key={client.id} className="border rounded-2xl p-6 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" style={{ color: 'var(--accent)' }} />
+              <div className="flex items-center gap-2.5">
+                <SafeMediaImage
+                  src={client.logoUrl}
+                  alt={`${client.name} logo`}
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 rounded-xl object-contain border p-0.5"
+                  fallback={<Building2 className="h-5 w-5" style={{ color: 'var(--accent)' }} />}
+                />
                 <span className="text-[11px] font-mono-code" style={{ color: 'var(--ink-3)' }}>{client.sector}</span>
               </div>
               <span className="text-[10px] font-mono-code px-2.5 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
@@ -675,6 +765,17 @@ function TestimonialsSection({ cms }: { cms: CmsState }) {
 
 function FaqsSection({ cms }: { cms: CmsState }) {
   const [openId, setOpenId] = useState<string | null>(cms.faqs[0]?.id || null);
+  const [query, setQuery] = useState('');
+
+  const filteredFaqs = cms.faqs.filter(f => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      f.question.toLowerCase().includes(q) ||
+      f.answer.toLowerCase().includes(q) ||
+      f.category.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-8">
@@ -684,8 +785,25 @@ function FaqsSection({ cms }: { cms: CmsState }) {
         subtitle="Answers covering VeriSOP's RAG engine, Admin CMS capabilities, PWA install, and security posture."
       />
 
+      <div className="max-w-md relative">
+        <Search className="h-4 w-4 absolute left-3.5 top-2.5" style={{ color: 'var(--ink-3)' }} />
+        <input
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Filter FAQs by keyword or topic..."
+          className="w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs focus:outline-none"
+          style={{ background: 'var(--card)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+        />
+      </div>
+
       <div className="space-y-3 max-w-4xl">
-        {cms.faqs.map(faq => {
+        {filteredFaqs.length === 0 ? (
+          <div className="border rounded-2xl p-6 text-xs text-center" style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink-2)' }}>
+            No matching questions found. Try another keyword or submit an enquiry on <Link href="/contact" className="underline" style={{ color: 'var(--accent)' }}>/contact</Link>.
+          </div>
+        ) : (
+          filteredFaqs.map(faq => {
           const isOpen = openId === faq.id;
           return (
             <div key={faq.id} className="border rounded-2xl overflow-hidden" style={{ background: 'var(--card)', borderColor: isOpen ? 'var(--accent)' : 'var(--line)' }}>
@@ -710,7 +828,8 @@ function FaqsSection({ cms }: { cms: CmsState }) {
               )}
             </div>
           );
-        })}
+        })
+        )}
       </div>
     </div>
   );

@@ -62,6 +62,7 @@ import { PUBLIC_NAV_LINKS } from '@/components/SiteShell';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { CustomerVideoShowcase } from '@/components/CustomerVideoShowcase';
 import { AdminCmsPanel } from '@/components/AdminCmsPanel';
+import { SafeMediaImage } from '@/components/SafeMediaImage';
 import {
   STATIC_TOKEN,
   staticAuthSignin,
@@ -755,12 +756,21 @@ export default function Home() {
         {/* Row 1: Brand Identity & Controls */}
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <div
-              className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105 shrink-0"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-            >
-              <Bot className="h-5 w-5" />
-            </div>
+            <SafeMediaImage
+              src={cms.siteSettings.logoUrl}
+              alt={`${cms.siteSettings.brandName} logo`}
+              width={40}
+              height={40}
+              className="h-10 w-10 rounded-xl object-cover shadow-sm transition-transform hover:scale-105 shrink-0"
+              fallback={
+                <div
+                  className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-base shadow-sm transition-transform hover:scale-105 shrink-0"
+                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                >
+                  <Bot className="h-5 w-5" />
+                </div>
+              }
+            />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="font-editorial text-xl font-semibold tracking-tight" style={{ color: 'var(--ink)' }}>
@@ -1297,47 +1307,77 @@ export default function Home() {
         {/* ========================================================================= */}
         {activeTab === 'tutor' && (
           <div className="space-y-8 flex-1">
-            {/* Compact Editorial Hero Value Banner managed by Admin CMS */}
+            {/* Editorial Hero Banner, Vision & Core USPs managed by Admin CMS */}
             <div
-              className="border rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
+              className="border rounded-2xl p-5 space-y-5 shadow-xs"
               style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
             >
-              <div className="space-y-1.5 max-w-2xl">
-                <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full uppercase font-semibold" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
-                  {cms.siteSettings.brandName} · Enterprise SOP Intelligence
-                </span>
-                <h2 className="font-editorial text-xl md:text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
-                  {cms.siteSettings.heroTitle}
-                </h2>
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-                  {cms.siteSettings.heroSubtitle}
-                </p>
+              {cms.siteSettings.heroBannerUrl && (
+                <SafeMediaImage
+                  src={cms.siteSettings.heroBannerUrl}
+                  alt={`${cms.siteSettings.brandName} platform banner`}
+                  width={1200}
+                  height={320}
+                  className="w-full max-h-52 object-cover rounded-xl border"
+                />
+              )}
+
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1.5 max-w-3xl">
+                  <span className="text-[10px] font-mono-code px-2 py-0.5 rounded-full uppercase font-semibold" style={{ background: 'var(--accent-tint)', color: 'var(--accent)' }}>
+                    {cms.siteSettings.brandName} · {cms.siteSettings.companyName}
+                  </span>
+                  <h2 className="font-editorial text-xl md:text-2xl font-bold tracking-tight" style={{ color: 'var(--ink)' }}>
+                    {cms.siteSettings.heroTitle}
+                  </h2>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-2)' }}>
+                    {cms.siteSettings.heroSubtitle}
+                  </p>
+                  <p className="text-[11px] leading-relaxed pt-0.5" style={{ color: 'var(--ink-3)' }}>
+                    <strong style={{ color: 'var(--ink)' }}>Vision:</strong> {cms.about.vision}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('sop-tutor-input')?.focus()}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{cms.siteSettings.heroCtaLabel}</span>
+                  </button>
+                  <a
+                    href="#customer-video-showcase"
+                    className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
+                  >
+                    Watch 3-Min Demo
+                  </a>
+                  <Link
+                    href="/services"
+                    className="px-3.5 py-2 rounded-xl border text-xs font-medium"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
+                  >
+                    B2B Pricing →
+                  </Link>
+                </div>
               </div>
-              <div className="flex items-center gap-2 flex-wrap shrink-0">
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('sop-tutor-input')?.focus()}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{cms.siteSettings.heroCtaLabel}</span>
-                </button>
-                <a
-                  href="#customer-video-showcase"
-                  className="px-3.5 py-2 rounded-xl border text-xs font-medium cursor-pointer"
-                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ink)' }}
-                >
-                  Watch 3-Min Demo
-                </a>
-                <Link
-                  href="/services"
-                  className="px-3.5 py-2 rounded-xl border text-xs font-medium"
-                  style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
-                >
-                  B2B Pricing →
-                </Link>
-              </div>
+
+              {(cms.siteSettings.usps || []).length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t" style={{ borderColor: 'var(--line)' }}>
+                  {cms.siteSettings.usps.slice(0, 3).map((usp, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-xl border flex items-start gap-2.5 text-xs"
+                      style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--ok)' }} />
+                      <span className="leading-relaxed" style={{ color: 'var(--ink-2)' }}>{usp}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1802,6 +1842,74 @@ export default function Home() {
                   </Link>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Announcements, Customer Reviews & Full Portal Directory */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* Announcements & Latest Insights */}
+            <div className="border rounded-2xl p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono-code uppercase font-semibold" style={{ color: 'var(--accent)' }}>
+                  Latest Announcements &amp; Blog
+                </span>
+                <Link href="/blog" className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                  View All →
+                </Link>
+              </div>
+              {cms.blogs.slice(0, 2).map(post => (
+                <div key={post.id} className="p-3 rounded-xl border space-y-1" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono-code" style={{ color: 'var(--accent)' }}>
+                    {post.isAnnouncement && <span className="px-1.5 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>ANNOUNCEMENT</span>}
+                    <span>{post.category} · {post.publishedAt}</span>
+                  </div>
+                  <div className="text-xs font-bold" style={{ color: 'var(--ink)' }}>{post.title}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Client Trust & Testimonials */}
+            <div className="border rounded-2xl p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono-code uppercase font-semibold" style={{ color: 'var(--accent)' }}>
+                  Clients &amp; Verified Reviews
+                </span>
+                <Link href="/testimonials" className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                  Testimonials →
+                </Link>
+              </div>
+              {cms.testimonials.slice(0, 2).map(t => (
+                <div key={t.id} className="p-3 rounded-xl border space-y-1" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
+                  <p className="text-xs italic leading-relaxed" style={{ color: 'var(--ink-2)' }}>&ldquo;{t.quote}&rdquo;</p>
+                  <div className="text-[10px] font-mono-code" style={{ color: 'var(--ink-3)' }}>
+                    {t.authorName} · {t.company}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 10-Page Company Portal Directory */}
+            <div className="border rounded-2xl p-5 space-y-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono-code uppercase font-semibold" style={{ color: 'var(--accent)' }}>
+                  Explore All {PUBLIC_NAV_LINKS.length} Portal Pages
+                </span>
+                <Link href="/contact" className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+                  Contact →
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {PUBLIC_NAV_LINKS.map(link => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors hover:opacity-80"
+                    style={{ background: 'var(--canvas)', borderColor: 'var(--line)', color: 'var(--ink)' }}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
             </div>
           </section>
           </div>

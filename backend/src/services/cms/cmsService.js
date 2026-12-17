@@ -43,6 +43,17 @@ const CmsMutationSchema = z.discriminatedUnion('action', [
       experienceSummary: z.string().min(10).max(2000)
     })
   }),
+  z.object({
+    action: z.literal('update_submission_status'),
+    target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100),
+    status: z.enum(['new', 'reviewed', 'resolved', 'received', 'shortlisted', 'hired', 'archived'])
+  }),
+  z.object({
+    action: z.literal('delete_submission'),
+    target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100)
+  }),
   z.object({ action: z.literal('reset_defaults') })
 ]);
 
@@ -169,6 +180,28 @@ async function applyBackendCmsMutation(mutation) {
         createdAt: new Date().toISOString(),
         status: 'received'
       });
+      break;
+    case 'update_submission_status':
+      if (mutation.target === 'enquiries') {
+        const status = ['new', 'reviewed', 'resolved'].includes(mutation.status) ? mutation.status : 'new';
+        current.enquiries = (current.enquiries || []).map(item =>
+          item.id === mutation.id ? { ...item, status } : item
+        );
+      } else {
+        const status = ['received', 'shortlisted', 'hired', 'archived'].includes(mutation.status)
+          ? mutation.status
+          : 'received';
+        current.applications = (current.applications || []).map(item =>
+          item.id === mutation.id ? { ...item, status } : item
+        );
+      }
+      break;
+    case 'delete_submission':
+      if (mutation.target === 'enquiries') {
+        current.enquiries = (current.enquiries || []).filter(item => item.id !== mutation.id);
+      } else {
+        current.applications = (current.applications || []).filter(item => item.id !== mutation.id);
+      }
       break;
     case 'reset_defaults':
       inMemoryCms = { ...inMemoryCms, enquiries: [], applications: [] };

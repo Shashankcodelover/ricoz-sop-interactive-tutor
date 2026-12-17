@@ -15,6 +15,7 @@ export interface TeamMemberItem {
   role: string;
   department: string;
   bio: string;
+  avatarUrl?: string;
 }
 
 export interface SiteSettings {
@@ -23,6 +24,9 @@ export interface SiteSettings {
   heroTitle: string;
   heroSubtitle: string;
   heroCtaLabel: string;
+  logoUrl: string;
+  heroBannerUrl: string;
+  usps: string[];
   supportEmail: string;
   companyName: string;
   officeAddress: string;
@@ -63,6 +67,8 @@ export interface BlogPostItem {
   readTime: string;
   excerpt: string;
   content: string;
+  coverImageUrl?: string;
+  isAnnouncement?: boolean;
 }
 
 export interface CareerRoleItem {
@@ -84,6 +90,7 @@ export interface ClientPartnerItem {
   integrationType: string;
   summary: string;
   badge: string;
+  logoUrl?: string;
 }
 
 export interface TestimonialItem {
@@ -119,7 +126,7 @@ export interface ContactEnquiry {
   subject: string;
   message: string;
   createdAt: string;
-  status: 'new' | 'reviewed';
+  status: 'new' | 'reviewed' | 'resolved';
 }
 
 export interface CareerApplication {
@@ -131,7 +138,7 @@ export interface CareerApplication {
   portfolioUrl: string;
   experienceSummary: string;
   createdAt: string;
-  status: 'received' | 'shortlisted';
+  status: 'received' | 'shortlisted' | 'hired' | 'archived';
 }
 
 export interface CmsState {
@@ -211,6 +218,13 @@ export const DEFAULT_CMS_STATE: CmsState = {
     heroSubtitle:
       'VeriSOP unifies Notion, Google Drive, Confluence, and live team uploads with a deterministic Policy Conflict Engine and interactive execution checklists.',
     heroCtaLabel: 'Start Interactive Demo',
+    logoUrl: '',
+    heroBannerUrl: '',
+    usps: [
+      'Zero-Hallucination Hybrid RAG: 384-dim dense + BM25 sparse retrieval anchored in verified parent SOP sections.',
+      'Policy Conflict Shield: Intercepts legacy v1.0 contradictions before operators execute outdated procedures.',
+      'Full Dynamic Admin CMS + Edge PWA: Manage pages, media banners, logos, pricing, careers, and inbox in real time.'
+    ],
     supportEmail: 'verisophq@gmail.com',
     companyName: 'FIRSTRICOZ PRIVATE LIMITED',
     officeAddress: 'Ricoz Innovation Technology Hub, Mysuru & Bengaluru, Karnataka, India',
@@ -385,6 +399,7 @@ export const DEFAULT_CMS_STATE: CmsState = {
       author: 'VeriSOP Product Team',
       publishedAt: '2026-12-17',
       readTime: '3 min read',
+      isAnnouncement: true,
       excerpt:
         'Every public page, pricing package, blog post, FAQ, and career opening on VeriSOP is now dynamically controllable from the RBAC Admin Console.',
       content:
@@ -565,6 +580,9 @@ export const CmsMutationSchema = z.discriminatedUnion('action', [
       heroTitle: z.string().min(4).max(200).optional(),
       heroSubtitle: z.string().min(4).max(500).optional(),
       heroCtaLabel: z.string().min(2).max(60).optional(),
+      logoUrl: z.string().max(500).optional(),
+      heroBannerUrl: z.string().max(500).optional(),
+      usps: z.array(z.string().max(240)).max(6).optional(),
       supportEmail: z.string().email().max(120).optional(),
       companyName: z.string().min(2).max(120).optional(),
       officeAddress: z.string().min(4).max(200).optional(),
@@ -625,6 +643,17 @@ export const CmsMutationSchema = z.discriminatedUnion('action', [
     })
   }),
   z.object({
+    action: z.literal('update_submission_status'),
+    target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100),
+    status: z.enum(['new', 'reviewed', 'resolved', 'received', 'shortlisted', 'hired', 'archived'])
+  }),
+  z.object({
+    action: z.literal('delete_submission'),
+    target: z.enum(['enquiries', 'applications']),
+    id: z.string().min(1).max(100)
+  }),
+  z.object({
     action: z.literal('reset_defaults')
   })
 ]);
@@ -668,7 +697,9 @@ function sanitizeCollectionItem(collection: CmsCollectionName, raw: Record<strin
         publishedAt: sanitizeCmsText(String(raw.publishedAt || new Date().toISOString().slice(0, 10)), 24),
         readTime: sanitizeCmsText(String(raw.readTime || '3 min read'), 30),
         excerpt: sanitizeCmsText(String(raw.excerpt || ''), 400),
-        content: sanitizeCmsText(String(raw.content || ''), 5000)
+        content: sanitizeCmsText(String(raw.content || ''), 5000),
+        coverImageUrl: sanitizeSafeUrl(String(raw.coverImageUrl || '')),
+        isAnnouncement: raw.isAnnouncement === true
       };
     case 'careers':
       return {
@@ -689,7 +720,8 @@ function sanitizeCollectionItem(collection: CmsCollectionName, raw: Record<strin
         sector: sanitizeCmsText(String(raw.sector || 'Enterprise'), 80),
         integrationType: sanitizeCmsText(String(raw.integrationType || 'Partner'), 80),
         summary: sanitizeCmsText(String(raw.summary || ''), 400),
-        badge: sanitizeCmsText(String(raw.badge || 'Verified Partner'), 40)
+        badge: sanitizeCmsText(String(raw.badge || 'Verified Partner'), 40),
+        logoUrl: sanitizeSafeUrl(String(raw.logoUrl || ''))
       };
     case 'testimonials': {
       const ratingNum = Number(raw.rating);
@@ -715,7 +747,8 @@ function sanitizeCollectionItem(collection: CmsCollectionName, raw: Record<strin
         name: sanitizeCmsText(String(raw.name || ''), 80),
         role: sanitizeCmsText(String(raw.role || ''), 80),
         department: sanitizeCmsText(String(raw.department || ''), 80),
-        bio: sanitizeCmsText(String(raw.bio || ''), 400)
+        bio: sanitizeCmsText(String(raw.bio || ''), 400),
+        avatarUrl: sanitizeSafeUrl(String(raw.avatarUrl || ''))
       };
   }
 }
@@ -739,6 +772,9 @@ export function applyCmsMutation(state: CmsState, mutation: CmsMutation): CmsSta
         ...(d.heroTitle !== undefined ? { heroTitle: sanitizeCmsText(d.heroTitle, 200) } : {}),
         ...(d.heroSubtitle !== undefined ? { heroSubtitle: sanitizeCmsText(d.heroSubtitle, 500) } : {}),
         ...(d.heroCtaLabel !== undefined ? { heroCtaLabel: sanitizeCmsText(d.heroCtaLabel, 60) } : {}),
+        ...(d.logoUrl !== undefined ? { logoUrl: sanitizeSafeUrl(d.logoUrl) } : {}),
+        ...(d.heroBannerUrl !== undefined ? { heroBannerUrl: sanitizeSafeUrl(d.heroBannerUrl) } : {}),
+        ...(d.usps !== undefined ? { usps: sanitizeArrayStrings(d.usps, next.siteSettings.usps, 6) } : {}),
         ...(d.supportEmail !== undefined ? { supportEmail: sanitizeCmsText(d.supportEmail, 120) } : {}),
         ...(d.companyName !== undefined ? { companyName: sanitizeCmsText(d.companyName, 120) } : {}),
         ...(d.officeAddress !== undefined ? { officeAddress: sanitizeCmsText(d.officeAddress, 200) } : {}),
@@ -833,6 +869,34 @@ export function applyCmsMutation(state: CmsState, mutation: CmsMutation): CmsSta
       };
       next.applications.unshift(app);
       if (next.applications.length > 100) next.applications.pop();
+      return next;
+    }
+
+    case 'update_submission_status': {
+      if (mutation.target === 'enquiries') {
+        const status: ContactEnquiry['status'] =
+          mutation.status === 'reviewed' || mutation.status === 'resolved' ? mutation.status : 'new';
+        next.enquiries = next.enquiries.map(item =>
+          item.id === mutation.id ? { ...item, status } : item
+        );
+      } else {
+        const status: CareerApplication['status'] =
+          mutation.status === 'shortlisted' || mutation.status === 'hired' || mutation.status === 'archived'
+            ? mutation.status
+            : 'received';
+        next.applications = next.applications.map(item =>
+          item.id === mutation.id ? { ...item, status } : item
+        );
+      }
+      return next;
+    }
+
+    case 'delete_submission': {
+      if (mutation.target === 'enquiries') {
+        next.enquiries = next.enquiries.filter(item => item.id !== mutation.id);
+      } else {
+        next.applications = next.applications.filter(item => item.id !== mutation.id);
+      }
       return next;
     }
   }

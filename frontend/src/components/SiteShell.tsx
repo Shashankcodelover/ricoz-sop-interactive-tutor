@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bot, Sun, Moon, Sparkles, ArrowRight } from 'lucide-react';
 import { PwaInstallButton } from './PwaInstallButton';
+import { SafeMediaImage } from './SafeMediaImage';
 import { useCmsState } from '@/lib/cmsClient';
 
 export const PUBLIC_NAV_LINKS = [
@@ -60,12 +61,21 @@ export function SiteShell({ children }: SiteShellProps) {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-3 group">
-            <div
-              className="h-9 w-9 rounded-xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105"
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-            >
-              <Bot className="h-5 w-5" />
-            </div>
+            <SafeMediaImage
+              src={cms.siteSettings.logoUrl}
+              alt={`${cms.siteSettings.brandName} logo`}
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-xl object-cover shadow-xs transition-transform group-hover:scale-105"
+              fallback={
+                <div
+                  className="h-9 w-9 rounded-xl flex items-center justify-center shadow-xs transition-transform group-hover:scale-105"
+                  style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
+                >
+                  <Bot className="h-5 w-5" />
+                </div>
+              }
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-editorial text-lg font-bold tracking-tight" style={{ color: 'var(--ink)' }}>

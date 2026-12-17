@@ -148,6 +148,7 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
   // Local editable drafts initialized when editing starts
   const [settingsDraft, setSettingsDraft] = useState<typeof cms.siteSettings | null>(null);
   const [highlightsText, setHighlightsText] = useState<string | null>(null);
+  const [uspsText, setUspsText] = useState<string | null>(null);
   const [aboutDraft, setAboutDraft] = useState<{
     mission: string;
     vision: string;
@@ -173,6 +174,7 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
   const activeSettings = settingsDraft ?? cms.siteSettings;
   const activeHighlights =
     highlightsText ?? cms.siteSettings.customerVideoHighlights.join('\n');
+  const activeUsps = uspsText ?? (cms.siteSettings.usps || []).join('\n');
   const activeAbout = aboutDraft ?? {
     mission: cms.about.mission,
     vision: cms.about.vision,
@@ -271,6 +273,7 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                   await runMutation({ action: 'reset_defaults' }, 'Restored default VeriSOP catalog content.');
                   setSettingsDraft(null);
                   setHighlightsText(null);
+                  setUspsText(null);
                   setAboutDraft(null);
                   setLegalDraft(null);
                   setConfirmReset(false);
@@ -368,6 +371,9 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                   heroTitle: activeSettings.heroTitle,
                   heroSubtitle: activeSettings.heroSubtitle,
                   heroCtaLabel: activeSettings.heroCtaLabel,
+                  logoUrl: activeSettings.logoUrl || '',
+                  heroBannerUrl: activeSettings.heroBannerUrl || '',
+                  usps: splitLines(activeUsps),
                   supportEmail: activeSettings.supportEmail,
                   companyName: activeSettings.companyName,
                   officeAddress: activeSettings.officeAddress,
@@ -378,7 +384,7 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                   customerVideoHighlights: splitLines(activeHighlights)
                 }
               },
-              'Brand identity and Customer Video settings published.'
+              'Brand, Media, USPs & Customer Video settings published.'
             );
           }}
           className="space-y-4"
@@ -440,6 +446,29 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
             required
             value={activeSettings.heroSubtitle}
             onChange={v => setSettingsDraft({ ...activeSettings, heroSubtitle: v })}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Field
+              label="Brand Logo Image URL (Optional HTTPS or /icon.svg)"
+              value={activeSettings.logoUrl || ''}
+              onChange={v => setSettingsDraft({ ...activeSettings, logoUrl: v })}
+              placeholder="https://... or /icon.svg"
+            />
+            <Field
+              label="Home & About Hero Banner Image URL (Optional HTTPS)"
+              value={activeSettings.heroBannerUrl || ''}
+              onChange={v => setSettingsDraft({ ...activeSettings, heroBannerUrl: v })}
+              placeholder="https://.../banner.jpg"
+            />
+          </div>
+
+          <Field
+            label="Home Page Key USPs (One per line)"
+            multiline
+            rows={3}
+            value={activeUsps}
+            onChange={v => setUspsText(v)}
           />
 
           <div className="p-4 rounded-xl border space-y-3" style={{ background: 'var(--canvas)', borderColor: 'var(--line)' }}>
@@ -574,7 +603,8 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                     name: '',
                     role: '',
                     department: 'Engineering',
-                    bio: ''
+                    bio: '',
+                    avatarUrl: ''
                   })
                 }
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -622,6 +652,12 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                     onChange={v => setEditingTeam({ ...editingTeam, department: v })}
                   />
                 </div>
+                <Field
+                  label="Photo / Avatar Image URL (Optional HTTPS)"
+                  value={editingTeam.avatarUrl || ''}
+                  onChange={v => setEditingTeam({ ...editingTeam, avatarUrl: v })}
+                  placeholder="https://..."
+                />
                 <Field
                   label="Short Bio"
                   multiline
@@ -904,7 +940,9 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                   publishedAt: new Date().toISOString().slice(0, 10),
                   readTime: '4 min read',
                   excerpt: '',
-                  content: ''
+                  content: '',
+                  coverImageUrl: '',
+                  isAnnouncement: false
                 })
               }
               className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -960,6 +998,22 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                   onChange={v => setEditingBlog({ ...editingBlog, readTime: v })}
                 />
               </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+                <Field
+                  label="Cover / Media Image URL (Optional HTTPS)"
+                  value={editingBlog.coverImageUrl || ''}
+                  onChange={v => setEditingBlog({ ...editingBlog, coverImageUrl: v })}
+                  placeholder="https://..."
+                />
+                <label className="flex items-center gap-2 text-xs pt-4" style={{ color: 'var(--ink)' }}>
+                  <input
+                    type="checkbox"
+                    checked={editingBlog.isAnnouncement === true}
+                    onChange={e => setEditingBlog({ ...editingBlog, isAnnouncement: e.target.checked })}
+                  />
+                  <span>Pin as Company Announcement (/blog &amp; Home)</span>
+                </label>
+              </div>
               <Field
                 label="Excerpt"
                 multiline
@@ -1007,6 +1061,11 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                 <div>
                   <div className="flex items-center gap-2 text-[10px] font-mono-code" style={{ color: 'var(--accent)' }}>
                     <span>{post.category}</span>
+                    {post.isAnnouncement && (
+                      <span className="px-1.5 py-0.5 rounded-full" style={{ background: 'var(--ok-bg)', color: 'var(--ok)' }}>
+                        ANNOUNCEMENT
+                      </span>
+                    )}
                     <span>·</span>
                     <span>{post.publishedAt}</span>
                     <span>·</span>
@@ -1249,7 +1308,8 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                     sector: 'SaaS / Enterprise',
                     integrationType: 'Notion + Drive RAG',
                     summary: '',
-                    badge: 'Partner'
+                    badge: 'Partner',
+                    logoUrl: ''
                   })
                 }
                 className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -1299,6 +1359,12 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                     onChange={v => setEditingClient({ ...editingClient, badge: v })}
                   />
                 </div>
+                <Field
+                  label="Partner Logo Image URL (Optional HTTPS)"
+                  value={editingClient.logoUrl || ''}
+                  onChange={v => setEditingClient({ ...editingClient, logoUrl: v })}
+                  placeholder="https://..."
+                />
                 <Field
                   label="Deployment Summary"
                   multiline
@@ -1704,12 +1770,48 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                 No enquiries submitted yet via /contact or /services.
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                 {cms.enquiries.map(enq => (
-                  <div key={enq.id} className="p-3 rounded-xl border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                    <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--ink)' }}>
-                      <span>{enq.subject}</span>
-                      <span className="text-[10px] font-mono-code" style={{ color: 'var(--accent)' }}>{enq.status.toUpperCase()}</span>
+                  <div key={enq.id} className="p-3 rounded-xl border space-y-2" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+                      <span className="truncate">{enq.subject}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <select
+                          aria-label={`Status for enquiry ${enq.subject}`}
+                          value={enq.status}
+                          onChange={e =>
+                            runMutation(
+                              {
+                                action: 'update_submission_status',
+                                target: 'enquiries',
+                                id: enq.id,
+                                status: e.target.value as 'new' | 'reviewed' | 'resolved'
+                              },
+                              `Updated enquiry status to "${e.target.value}".`
+                            )
+                          }
+                          className="text-[10px] font-mono-code rounded-lg border px-1.5 py-0.5"
+                          style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--accent)' }}
+                        >
+                          <option value="new">NEW</option>
+                          <option value="reviewed">REVIEWED</option>
+                          <option value="resolved">RESOLVED</option>
+                        </select>
+                        <button
+                          type="button"
+                          aria-label={`Delete enquiry ${enq.subject}`}
+                          onClick={() =>
+                            runMutation(
+                              { action: 'delete_submission', target: 'enquiries', id: enq.id },
+                              'Removed enquiry from inbox.'
+                            )
+                          }
+                          className="p-1 rounded-lg border cursor-pointer"
+                          style={{ borderColor: 'var(--line)', color: 'var(--clash)' }}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
                     <div className="text-[11px] font-mono-code" style={{ color: 'var(--ink-2)' }}>
                       {enq.name} ({enq.email}){enq.company ? ` · ${enq.company}` : ''}
@@ -1730,12 +1832,49 @@ export function AdminCmsPanel({ authToken, userRole, onRequestSignIn }: AdminCms
                 No candidate applications received yet via /careers.
               </p>
             ) : (
-              <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                 {cms.applications.map(app => (
-                  <div key={app.id} className="p-3 rounded-xl border space-y-1" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                    <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--ink)' }}>
-                      <span>{app.applicantName} → {app.roleTitle}</span>
-                      <span className="text-[10px] font-mono-code" style={{ color: 'var(--ok)' }}>{app.status.toUpperCase()}</span>
+                  <div key={app.id} className="p-3 rounded-xl border space-y-2" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+                      <span className="truncate">{app.applicantName} → {app.roleTitle}</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <select
+                          aria-label={`Status for applicant ${app.applicantName}`}
+                          value={app.status}
+                          onChange={e =>
+                            runMutation(
+                              {
+                                action: 'update_submission_status',
+                                target: 'applications',
+                                id: app.id,
+                                status: e.target.value as 'received' | 'shortlisted' | 'hired' | 'archived'
+                              },
+                              `Updated ${app.applicantName} application status to "${e.target.value}".`
+                            )
+                          }
+                          className="text-[10px] font-mono-code rounded-lg border px-1.5 py-0.5"
+                          style={{ background: 'var(--canvas)', borderColor: 'var(--line-strong)', color: 'var(--ok)' }}
+                        >
+                          <option value="received">RECEIVED</option>
+                          <option value="shortlisted">SHORTLISTED</option>
+                          <option value="hired">HIRED</option>
+                          <option value="archived">ARCHIVED</option>
+                        </select>
+                        <button
+                          type="button"
+                          aria-label={`Delete applicant ${app.applicantName}`}
+                          onClick={() =>
+                            runMutation(
+                              { action: 'delete_submission', target: 'applications', id: app.id },
+                              'Removed candidate application.'
+                            )
+                          }
+                          className="p-1 rounded-lg border cursor-pointer"
+                          style={{ borderColor: 'var(--line)', color: 'var(--clash)' }}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
                     <div className="text-[11px] font-mono-code" style={{ color: 'var(--ink-2)' }}>
                       {app.email}{app.portfolioUrl ? ` · ${app.portfolioUrl}` : ''}
