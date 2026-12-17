@@ -7,6 +7,12 @@ const SOPHierarchicalChunker = require('./services/rag/sopHierarchicalChunker');
 const InteractiveSOPTutorOrchestrator = require('./services/rag/tutorOrchestrator');
 const { NotionAdapter, GoogleDriveAdapter, ConfluenceAdapter } = require('./services/connectors/adapters');
 const {
+  CmsMutationSchema,
+  verifyAdminBearer,
+  getCmsSnapshot,
+  applyBackendCmsMutation
+} = require('./services/cms/cmsService');
+const {
   apiRateLimiter,
   tutorQueryRateLimiter,
   ingestRateLimiter,
@@ -213,6 +219,43 @@ app.get('/api/documents', (req, res) => {
     total: globalKnowledgeState.documents.length,
     documents: safeDocs
   }));
+});
+
+// Dynamic CMS State & Submission Endpoints (Integrates all 10 Website Pages + Admin CMS)
+app.get('/api/cms', async (req, res, next) => {
+  try {
+    const cms = await getCmsSnapshot();
+    res.json(redactSecrets({ success: true, cms }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/cms', async (req, res, next) => {
+  try {
+    const parsed = CmsMutationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid CMS payload',
+        issues: parsed.error.issues
+      });
+    }
+
+    const mutation = parsed.data;
+    const isPublicForm = mutation.action === 'submit_contact' || mutation.action === 'submit_career';
+    if (!isPublicForm && !verifyAdminBearer(req.headers.authorization)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Admin RBAC authentication required for CMS mutations.'
+      });
+    }
+
+    const cms = await applyBackendCmsMutation(mutation);
+    res.json(redactSecrets({ success: true, cms }));
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Enterprise Interactive SOP Tutor Query Endpoint (Fortified with Prompt Injection Defense & Rate Limiting)

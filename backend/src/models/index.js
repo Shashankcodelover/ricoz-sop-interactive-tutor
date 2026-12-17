@@ -93,11 +93,29 @@ const SOPSessionSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
+// Dynamic CMS Content Schema (Controls all 10 public pages + B2B packages + enquiries)
+const CmsContentSchema = new mongoose.Schema({
+  tenantKey: { type: String, required: true, unique: true, default: 'verisop_default' },
+  siteSettings: { type: mongoose.Schema.Types.Mixed, default: {} },
+  about: { type: mongoose.Schema.Types.Mixed, default: {} },
+  services: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  blogs: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  careers: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  clients: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  testimonials: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  faqs: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  legal: { type: mongoose.Schema.Types.Mixed, default: {} },
+  enquiries: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  applications: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  updatedAt: { type: Date, default: Date.now }
+});
+
 module.exports = {
   Organization: mongoose.model('Organization', OrganizationSchema),
   User: mongoose.model('User', UserSchema),
   Document: mongoose.model('Document', DocumentSchema),
   Chunk: mongoose.model('Chunk', ChunkSchema),
-  SOPSession: mongoose.model('SOPSession', SOPSessionSchema)
+  SOPSession: mongoose.model('SOPSession', SOPSessionSchema),
+  CmsContent: mongoose.model('CmsContent', CmsContentSchema)
 };
 
